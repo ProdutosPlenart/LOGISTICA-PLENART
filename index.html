@@ -1032,7 +1032,8 @@ function chaveNome(txt){ const v=porNome(txt); return v?'r:'+v.id:(tr(txt)?'t:'+
 function doDemandas(rec){ if(!rec) return null; const fr=frotaDocs(); const by=fr.find(v=>v.demId===rec.id); if(by) return by; const p=placaDe(rec); if(p){ const x=fr.find(v=>placaDe(v)===p); if(x) return x; } const n=fold(rec.nome); return fr.find(v=>fold(v.nome)===n)||null; }
 function demCondutor(r){ if(!r) return ''; if(tr(r.condutor)) return normName(r.condutor); if(tr(r.motorista)) return normName(r.motorista); if(r.tipo==='VEICULO'){ const t=recursos.find(x=>x.tipo==='EQUIPE'&&x.veiculoId===r.id&&tr(x.motorista)); if(t) return normName(t.motorista); } return ''; }
 const PHK={mont:['monInicio','monFim'],ev:['evInicio','evFim'],desm:['desInicio','desFim']};
-const PHN={mont:'MONTAGEM',ev:'EVENTO',desm:'DESMONTAGEM'};
+const PHN={mont:'MONTAGEM',ev:'EVENTO',desm:'DESMONTAGEM',vt:'VISITA TÉCNICA'};
+const VT_COR='#2A9D8F';
 function janelas(ev,k){ const [ka,kb]=PHK[k], out=[]; if(ev[ka]||ev[kb]) out.push({a:ev[ka]||ev[kb],b:ev[kb]||ev[ka]}); const j=isObj(ev.janelas)&&Array.isArray(ev.janelas[k])?ev.janelas[k]:[]; j.forEach(x=>{ if(x&&(x.a||x.b)) out.push({a:x.a||x.b,b:x.b||x.a}); }); out.forEach(x=>{ if(x.b<x.a){ const t=x.a; x.a=x.b; x.b=t; } }); return out.filter(x=>ISO_RE.test(x.a)&&ISO_RE.test(x.b)).sort((x,y)=>x.a<y.a?-1:x.a>y.a?1:0); }
 function fmtJan(ev,k){ return janelas(ev,k).map(x=>periodoDM(x.a,x.b)).join(' · '); }
 function evPer(ev){
@@ -1081,7 +1082,7 @@ function normItem(o){
     delete x.link; return x; }
   if(x.tipo==='VEICULO'){ ['nome','placa','modelo','motorista','dono','donoNome','demId','obs','sub'].forEach(s); if(x.sub!=='CARRETA'&&x.sub!=='CAVALO') x.sub=''; x.cat=FR_CAT.indexOf(x.cat)>=0?x.cat:'CAMINHAO'; x.caminhao=x.cat==='EQUIP'&&!!x.caminhao; if(['NOSSO','AGREGADO','TERCEIRO'].indexOf(x.dono)<0) x.dono='NOSSO'; x.ordem=num(x.ordem); delete x.link; return x; }
   if(x.tipo==='PESSOA'){ ['grupo','nome','lider','integrantes','contato','vinculo','empresa','obs'].forEach(s); if(x.grupo!=='PROD') x.grupo='EQUIPE'; if(x.vinculo!=='TERCEIRO') x.vinculo='NOSSO'; x.ordem=num(x.ordem); delete x.link; return x; }
-  if(x.tipo==='ALOC'){ const fg=x.folga===true||x.folga==='true'; ['grupo','pessoaId','nome','empresa','eventoId','fase','de','ate','hora','funcao','obs','membro'].forEach(s); x.folga=fg; x.falta=fg&&!!x.membro&&(x.falta===true||x.falta==='true'); if(fg){ x.eventoId=''; x.fase=''; x.hora=''; } if(x.grupo!=='PROD') x.grupo='EQUIPE'; if(['mont','ev','desm'].indexOf(x.fase)<0) x.fase=''; ['de','ate'].forEach(k=>{ if(x[k]&&!ISO_RE.test(x[k])) x[k]=''; }); delete x.link; return x; }
+  if(x.tipo==='ALOC'){ const fg=x.folga===true||x.folga==='true'; ['grupo','pessoaId','nome','empresa','eventoId','fase','de','ate','hora','funcao','obs','membro'].forEach(s); x.folga=fg; x.falta=fg&&!!x.membro&&(x.falta===true||x.falta==='true'); if(fg){ x.eventoId=''; x.fase=''; x.hora=''; } if(x.grupo!=='PROD') x.grupo='EQUIPE'; if(['mont','ev','desm','vt'].indexOf(x.fase)<0) x.fase=''; ['de','ate'].forEach(k=>{ if(x[k]&&!ISO_RE.test(x[k])) x[k]=''; }); delete x.link; return x; }
   ['eventoId','obs','motorista','veiculoId','status'].forEach(s);
   if(x.tipo==='VIAGEM'){ x.sentido=x.sentido==='TRAZ'?'TRAZ':'LEVA';
     if(x.carga!=null&&x.leva==null&&x.traz==null){ if(x.sentido==='TRAZ') x.traz=x.carga; else x.leva=x.carga; } delete x.carga;
@@ -1117,7 +1118,7 @@ function carroNome(it){ const r=veic(it.veiculoId); return r?vehName(r):normName
 function carroKey(it){ const r=veic(it.veiculoId); return r?'r:'+r.id:chaveNome(it.carro); }
 function motKey(it){ return tr(it.motorista)?'m:'+fold(it.motorista):''; }
 function itNome(it){ if(it.tipo==='ALOC') return alocNome(it)||(it.grupo==='PROD'?'PRODUTOR A DEFINIR':'EQUIPE A DEFINIR'); if(it.tipo==='PESSOA') return normName(it.nome)||'(SEM NOME)'; return (it.tipo==='VIAGEM'?truckNome(it):it.tipo==='EQUIP'?equipNome(it):carroNome(it))||(it.tipo==='VIAGEM'?'CAMINHÃO A DEFINIR':it.tipo==='EQUIP'?'EQUIPAMENTO A DEFINIR':'CARRO A DEFINIR'); }
-function tipoTit(it){ if(it.tipo==='ALOC') return it.grupo==='PROD'?'PRODUTOR NO EVENTO':'EQUIPE NO EVENTO'; if(it.tipo==='PESSOA') return it.grupo==='PROD'?'PRODUTOR':'EQUIPE'; return it.tipo==='VIAGEM'?'CAMINHÃO'+(it.sentido==='TRAZ'?' · VAI BUSCAR (DESMONTAGEM)':''):it.tipo==='EQUIP'?'EMPILHADEIRA / EQUIPAMENTO':'CARRO DA EQUIPE'; }
+function tipoTit(it){ if(it.tipo==='ALOC') return it.fase==='vt'?(it.grupo==='PROD'?'PRODUTOR EM VISITA TÉCNICA':'EQUIPE EM VISITA TÉCNICA'):it.grupo==='PROD'?'PRODUTOR NO EVENTO':'EQUIPE NO EVENTO'; if(it.tipo==='PESSOA') return it.grupo==='PROD'?'PRODUTOR':'EQUIPE'; return it.tipo==='VIAGEM'?'CAMINHÃO'+(it.sentido==='TRAZ'?' · VAI BUSCAR (DESMONTAGEM)':''):it.tipo==='EQUIP'?'EMPILHADEIRA / EQUIPAMENTO':'CARRO DA EQUIPE'; }
 function tripDias(it){ const ds=[it.carData,it.saiData,it.cheData,it.sevData,it.volData].filter(d=>ISO_RE.test(d)).sort(); if(!ds.length) return []; const a=ds[0], b=ds[ds.length-1]; if(nDias(a,b)>45) return Array.from(new Set(ds)); return diasEntre(a,b); }
 function eqDias(it){ const a=it.de||it.ate, b=it.ate||it.de; if(!a) return []; return nDias(a,b)>370?[a]:diasEntre(a,b); }
 function ultimaData(it){ const ds=it.tipo==='VIAGEM'?[it.carData,it.saiData,it.cheData,it.sevData,it.volData]:it.tipo==='EQUIP'?[it.de,it.ate]:(it.dias||[]); return ds.filter(Boolean).sort().pop()||''; }
@@ -1828,7 +1829,7 @@ function calFase(){ const v=UI.cal.fase, a=(Array.isArray(v)?v:typeof v==='strin
 function fasesCal(ev,k){ const f=calFase(), fs=fasesDia(ev,k); return f.length?fs.filter(x=>f.indexOf(x)>=0):fs; }
 function calFaseClick(v){ if(!v){ UI.cal.fase=[]; return; } const a=calFase(), i=a.indexOf(v); if(i>=0) a.splice(i,1); else a.push(v); UI.cal.fase=a.length===3?[]:a; }
 function calFaseHTML(){ const f=calFase(); return '<div class="seg calfase" role="group" aria-label="Etapa dos eventos (pode marcar mais de uma)"><span class="segl">Etapa</span>'+[['','Todas'],['mont','Montagem'],['ev','Evento'],['desm','Desmontagem']].map(([v,l])=>{ const on=v?f.indexOf(v)>=0:!f.length; return '<button type="button" data-calfase="'+v+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+l+'</button>'; }).join('')+'</div>'; }
-const FASE_L={mont:'M',ev:'E',desm:'D'};
+const FASE_L={mont:'M',ev:'E',desm:'D',vt:'VT'};
 function usoCalendario(a,b){
   const M=new Map(); const add=(d,g,id)=>{ if(!d||d<a||d>b) return; let o=M.get(d); if(!o){ o={cam:new Set(),eq:new Set(),car:new Set()}; M.set(d,o); } o[g].add(id); };
   trabalho().forEach(it=>{ if(cancelado(it)) return; const ev=evById(it.eventoId); if(it.eventoId&&!evAtivo(ev)) return;
@@ -1850,7 +1851,7 @@ function calHTML(){
   for(let di=1;di<=nD;di++){ const k=m+'-'+pad2(di), u=U.get(k);
     const chips=[], pes=calPes();
     if(pes&&folgaDias(pes).has(k)){ const f=folgaDias(pes).get(k); chips.push('<span class="cev ag folga" title="'+esc('FOLGA'+(tr(f.obs)?' · '+normName(f.obs):''))+'"><b>FOLGA</b><i>'+esc(normName(f.obs).slice(0,14))+'</i></span>'); }
-    if(pes) alocDe(pes).filter(a=>alocDias(a).indexOf(k)>=0).forEach(a=>{ const e=evById(a.eventoId); chips.push('<span class="cev ag" style="--evc:'+(e?evCor(e.id):'var(--line-strong)')+'" title="'+esc((e?evNome(e):'SEM EVENTO')+(a.fase?' · '+PHN[a.fase]:'')+(a.hora?' · '+a.hora:'')+(tr(a.funcao)?' · '+normName(a.funcao):''))+'"><b>'+esc(e?sigla(e.id):'?')+'</b><i>'+(a.fase?FASE_L[a.fase]:'')+(a.hora?' '+a.hora:'')+'</i></span>'); });
+    if(pes) alocDe(pes).filter(a=>alocDias(a).indexOf(k)>=0).forEach(a=>{ const e=evById(a.eventoId); chips.push('<span class="cev ag" style="--evc:'+alocCor(a)+'" title="'+esc(alocEvNome(a)+(a.fase&&e?' · '+PHN[a.fase]:'')+(a.hora?' · '+a.hora:'')+(tr(a.funcao)?' · '+normName(a.funcao):''))+'"><b>'+esc(alocSig(a))+'</b><i>'+(a.fase&&(e||a.fase!=='vt')?FASE_L[a.fase]:'')+(a.hora?' '+a.hora:'')+'</i></span>'); });
     else if(calF().indexOf('ev')>=0) evsM.forEach(e=>{ const fs=fasesCal(e,k); if(fs.length) chips.push('<span class="cev" style="--evc:'+evCor(e.id)+'" title="'+esc(evNome(e)+' · '+fs.map(f=>PHN[f]).join(' + '))+'"><b>'+esc(sigla(e.id))+'</b><i>'+fs.map(f=>FASE_L[f]).join('')+'</i></span>'); });
     const mais=chips.length>3?chips.length-3:0;
     const cnt=pes?'':calCntHTML(u);
@@ -2019,8 +2020,8 @@ function diaPanelHTML(){
       put(eid,'eq',linha(cor,itNome(it),'NO EVENTO'+(i===0?' · CHEGA'+(it.vaiHora?' '+it.vaiHora:''):'')+(i===ds.length-1?' · ÚLTIMO DIA':'')+(tr(it.operador)?' · OPERADOR '+normName(it.operador):''),it.id)); }
     else { if(it.dias.indexOf(k)<0||!tudo) return;
       put(eid,'car',linha(cor,itNome(it),'SAI'+(it.hora?' '+it.hora:'')+(tr(it.saiDe)&&normName(it.saiDe)!=='GALPÃO'?' DE '+normName(it.saiDe):'')+(tr(it.quem)?' · '+normName(it.quem):''),it.id)); } });
-  alocsAtivas().forEach(a=>{ if(alocDias(a).indexOf(k)<0) return; if(pes&&alocKey(a)!==pes) return; const g=a.grupo==='PROD'?'prod':'eqp'; if(!fo(g)) return; const ev=evById(a.eventoId), eid=ev?ev.id:'';
-    put(eid,g,'<div class="prow" style="border-left-color:'+(eid?evCor(eid):'var(--line-strong)')+'"><b>'+esc(alocNome(a)||'A DEFINIR')+'</b><span class="pd">'+esc([alocTerc(a)?'TERCEIRIZADO'+(alocEmpresa(a)?' · '+alocEmpresa(a):''):'',a.fase?PHN[a.fase]:'',a.hora?'CHEGA '+a.hora:'',normName(a.funcao)].filter(Boolean).join(' · '))+'</span><span class="spacer"></span><button type="button" class="btn sm" data-pal="'+esc(a.id)+'" data-k="'+k+'">Ver</button></div>'); });
+  alocsAtivas().forEach(a=>{ if(alocDias(a).indexOf(k)<0) return; if(pes&&alocKey(a)!==pes) return; const g=a.grupo==='PROD'?'prod':'eqp'; if(!fo(g)) return; const ev=evById(a.eventoId), eid=ev?ev.id:a.fase==='vt'?'__vt':'';
+    put(eid,g,'<div class="prow" style="border-left-color:'+alocCor(a)+'"><b>'+esc(alocNome(a)||'A DEFINIR')+'</b><span class="pd">'+esc([alocTerc(a)?'TERCEIRIZADO'+(alocEmpresa(a)?' · '+alocEmpresa(a):''):'',a.fase?PHN[a.fase]:'',a.hora?'CHEGA '+a.hora:'',normName(a.funcao)].filter(Boolean).join(' · '))+'</span><span class="spacer"></span><button type="button" class="btn sm" data-pal="'+esc(a.id)+'" data-k="'+k+'">Ver</button></div>'); });
   const evsDia=evsAtivos().filter(e=>(!pes&&fo('ev')&&fasesCal(e,k).length)||porEv.has(e.id)).sort((a,b)=>{ const pa=evPer(a), pb=evPer(b); return (pa?pa.a:'9999')<(pb?pb.a:'9999')?-1:1; });
   if(!evsDia.length&&!porEv.has('')) h+='<p class="pempty">Nada nesse dia.</p>';
   evsDia.forEach(e=>{ const fs=fasesCal(e,k), o=porEv.get(e.id)||{cam:[],eq:[],car:[],eqp:[],prod:[]};
@@ -2032,6 +2033,7 @@ function diaPanelHTML(){
     if(o.eqp.length) h+='<div class="pgrp">Equipes</div>'+o.eqp.join('');
     if(!o.cam.length&&!o.eq.length&&!o.car.length&&!o.prod.length&&!o.eqp.length) h+='<p class="pempty">Nada programado aqui nesse dia.</p>';
     h+='</div>'; });
+  const svt=porEv.get('__vt'); if(svt) h+='<div class="psec" style="border-left-color:'+VT_COR+'"><h3>Visita técnica</h3>'+svt.prod.concat(svt.eqp).join('')+'</div>';
   const se=porEv.get(''); if(se) h+='<div class="psec"><h3>Sem evento</h3>'+se.cam.concat(se.eq,se.car,se.prod,se.eqp).join('')+'</div>';
   const fol=folgasAtivas().filter(f=>alocDias(f).indexOf(k)>=0&&(pes?alocKey(f)===pes:fo(f.grupo==='PROD'?'prod':'eqp')));
   const ftl=faltasAtivas().filter(f=>alocDias(f).indexOf(k)>=0&&(pes?alocKey(f)===pes:fo('eqp')));
@@ -2238,6 +2240,7 @@ function onMainClick(e){
     if(a==='aloc-add'){ if(readOnly) return; const g=act.dataset.g==='PROD'?'PROD':'EQUIPE', evId=act.dataset.ev||''; let pre;
       if(evId) pre={eventoId:evId}; else { const P=uiG(g), per=periodo(P); pre={eventoId:P.ev||'',de:per.dia,ate:per.dia}; }
       const o=criarAloc(g,pre); FOCO={id:o.id,sel:'select[data-pick="pessoaId"]'}; render(); return; }
+    if(a==='vt-add'){ if(readOnly) return; const g='PROD', P=uiG(g), per=periodo(P); const pp=P.pes&&P.pes.indexOf('p:')===0?pessoa(P.pes.slice(2)):null; const o=criarAloc(g,{fase:'vt',eventoId:P.ev||'',pessoaId:pp?pp.id:'',nome:pp?normName(pp.nome):'',de:per.dia,ate:per.dia}); FOCO={id:o.id,sel:pp?'[data-f="funcao"]':'select[data-pick="pessoaId"]'}; render(); return; }
     if(a==='folga-add'){ if(readOnly) return; const g=act.dataset.g==='PROD'?'PROD':'EQUIPE', P=uiG(g), per=periodo(P); const pp=P.pes&&P.pes.indexOf('p:')===0?pessoa(P.pes.slice(2)):null; const o=criarAloc(g,{folga:true,pessoaId:pp?pp.id:'',nome:pp?normName(pp.nome):'',de:per.dia,ate:per.dia}); FOCO={id:o.id,sel:pp?'[data-f="ate"]':'select[data-pick="pessoaId"]'}; render(); return; }
     if(a==='pes-add'){ if(readOnly) return; const o=criarPessoa(act.dataset.g==='PROD'?'PROD':'EQUIPE'); FOCO={id:o.id,sel:'[data-f="nome"]'}; render(); return; }
     if(a==='novo'){ const tipo=act.dataset.tipo, ctx=act.dataset.ctx;
@@ -2251,7 +2254,8 @@ function onMainClick(e){
   const mfo=t.closest('[data-mfolga]'); if(mfo){ if(readOnly) return; const pid=mfo.dataset.mfolga, mb=mfo.dataset.mb, d=mfo.dataset.k;
     if(UI.eqp.mfp==='aloc') membroAlocToggle(pid,mb,d); else if(UI.eqp.mfp==='falta'||faltaMembroDias(pid,mb).has(d)) membroFaltaToggle(pid,mb,d); else membroFolgaToggle(pid,mb,d); render(); return; }
   const mfp=t.closest('[data-mfp]'); if(mfp){ UI.eqp.mfp=['aloc','falta'].indexOf(mfp.dataset.mfp)>=0?mfp.dataset.mfp:'folga'; render(); return; }
-  const mf=t.closest('[data-mf]'); if(mf){ uiG(mf.dataset.mf).mf=mf.dataset.v==='1'; render(); return; }
+  const mf=t.closest('[data-mf]'); if(mf){ uiG(mf.dataset.mf).mf=mf.dataset.v==='1'?true:mf.dataset.v==='2'&&mf.dataset.mf==='PROD'?'vt':false; render(); return; }
+  const vtc=t.closest('[data-vtk]'); if(vtc){ if(readOnly) return; vtToggle(vtc.dataset.g,vtc.dataset.vtp,vtc.dataset.vtk); return; }
   const fg=t.closest('[data-folga]'); if(fg){ if(readOnly) return; folgaToggle(fg.dataset.g,fg.dataset.folga,fg.dataset.k); render(); return; }
   const al=t.closest('[data-aloc]'); if(al){ FOCO={id:al.dataset.aloc,sel:'[data-f="funcao"]'}; drawMain(true); return; }
   const an=t.closest('[data-anew]'); if(an){ if(readOnly) return; const g=an.dataset.g, P=uiG(g); const o=criarAloc(g,{pessoaId:an.dataset.anew,nome:normName((pessoa(an.dataset.anew)||{}).nome),eventoId:P.ev||'',de:an.dataset.k,ate:an.dataset.k}); FOCO={id:o.id,sel:P.ev?'[data-f="fase"]':'select[data-f="eventoId"]'}; render(); return; }
@@ -2849,7 +2853,7 @@ function init(){
    cadastro  PESSOA {grupo:'EQUIPE'|'PROD', nome, lider, integrantes, contato, vinculo:'NOSSO'|'TERCEIRO', empresa, obs, ordem}
    alocação  ALOC   {grupo, pessoaId (do cadastro) ou nome+empresa digitados (terceirizado avulso), eventoId, fase:'mont'|'ev'|'desm'|'', de, ate, hora, funcao, obs} */
 const G_INFO={EQUIPE:{key:'eqp',view:'equipes',um:'equipe',uns:'equipes',Um:'Equipe',titulo:'Equipes',ph:'EX: EQUIPE DO JARDEL'},PROD:{key:'prod',view:'producao',um:'produtor',uns:'produtores',Um:'Produtor',titulo:'Produção',ph:'EX: LUAN AZEVEDO'}};
-const FASE_OP=[['','— ETAPA'],['mont','MONTAGEM'],['ev','EVENTO'],['desm','DESMONTAGEM']];
+const FASE_OP=[['','— ETAPA'],['mont','MONTAGEM'],['ev','EVENTO'],['desm','DESMONTAGEM'],['vt','VISITA TÉCNICA']];
 const uiG=g=>g==='PROD'?UI.prod:UI.eqp;
 function pessoas(g){ return itens.filter(x=>x.tipo==='PESSOA'&&x.grupo===g).sort((a,b)=>((a.vinculo==='TERCEIRO')-(b.vinculo==='TERCEIRO'))||(num(a.ordem)-num(b.ordem))||String(a.nome).localeCompare(String(b.nome))); }
 function pessoa(id){ if(!id) return null; const x=itens.find(i=>i.id===id); return x&&x.tipo==='PESSOA'?x:null; }
@@ -2858,6 +2862,10 @@ function alocKey(a){ const p=pessoa(a.pessoaId); if(p) return a.membro&&!a.folga
 function alocTerc(a){ const p=pessoa(a.pessoaId); return p?p.vinculo==='TERCEIRO':true; }
 function alocEmpresa(a){ const p=pessoa(a.pessoaId); return p?(p.vinculo==='TERCEIRO'?normName(p.empresa):''):normName(a.empresa); }
 function alocDias(a){ if(!a.de&&!a.ate) return []; const ds=diasEntre(a.de||a.ate,a.ate||a.de); return ds.length>200?[]:ds; }
+/* visita técnica: ALOC com fase 'vt' (evento opcional) · onde / com quem vai em funcao */
+function alocEvNome(a){ const e=evById(a.eventoId); return e?evNome(e):a.fase==='vt'?'VISITA TÉCNICA':'SEM EVENTO'; }
+function alocSig(a){ const e=evById(a.eventoId); return e?sigla(e.id):a.fase==='vt'?'VT':'?'; }
+function alocCor(a){ const e=evById(a.eventoId); return e?evCor(e.id):a.fase==='vt'?VT_COR:'var(--line-strong)'; }
 function alocsAtivas(g){ return itens.filter(x=>x.tipo==='ALOC'&&!x.folga&&(!g||x.grupo===g)&&(!x.eventoId||evAtivo(evById(x.eventoId)))); }
 /* folga: ALOC com folga=true (sem evento) · de/até + motivo em obs */
 function folgasAtivas(g){ return itens.filter(x=>x.tipo==='ALOC'&&x.folga&&!x.falta&&(!g||x.grupo===g)); }
@@ -2885,8 +2893,8 @@ function avisosAloc(a){
   { const fm=folgaDias(alocKey(a)), fd=alocDias(a).filter(d=>fm.has(d)); if(fd.length) out.push({sev:'warn',txt:(a.grupo==='PROD'?'ESSE PRODUTOR':'ESSA EQUIPE')+' ESTÁ DE FOLGA EM '+fd.map(d=>fmtDM(d)).join(', ')}); }
   choqueAloc(a).forEach((ds,eid)=>out.push({sev:'warn',txt:(a.grupo==='PROD'?'ESSE PRODUTOR':'ESSA EQUIPE')+' TAMBÉM ESTÁ NO '+evNome(evById(eid))+' · '+ds.sort().map(d=>fmtDM(d)).join(', ')}));
   if(a.de&&a.ate&&a.ate<a.de) out.push({sev:'warn',txt:'O "ATÉ" ESTÁ ANTES DO "DE"'});
-  if(ev&&a.de){ const p=evPer(ev); if(p&&(a.de<addIso(p.a,-10)||(a.ate||a.de)>addIso(p.b,10))) out.push({sev:'info',txt:'DIAS LONGE DAS DATAS DO EVENTO'}); }
-  const falta=[]; if(!a.eventoId) falta.push('EVENTO'); if(!alocNome(a)) falta.push(a.grupo==='PROD'?'PRODUTOR':'EQUIPE'); if(!a.de&&!a.ate) falta.push('DIAS');
+  if(ev&&a.de&&a.fase!=='vt'){ const p=evPer(ev); if(p&&(a.de<addIso(p.a,-10)||(a.ate||a.de)>addIso(p.b,10))) out.push({sev:'info',txt:'DIAS LONGE DAS DATAS DO EVENTO'}); }
+  const falta=[]; if(!a.eventoId&&a.fase!=='vt') falta.push('EVENTO'); if(!alocNome(a)) falta.push(a.grupo==='PROD'?'PRODUTOR':'EQUIPE'); if(!a.de&&!a.ate) falta.push('DIAS');
   if(falta.length) out.push({sev:'info',txt:'FALTA: '+falta.join(' · ')});
   return out;
 }
@@ -2894,20 +2902,20 @@ function avisosAloc(a){
 function faixasTxt(ds){ const out=[]; let a=null,b=null; ds.slice().sort().forEach(d=>{ if(b&&addIso(b,1)===d){ b=d; return; } if(a) out.push(a===b?fmtDM(a):fmtDM(a)+' A '+fmtDM(b)); a=b=d; }); if(a) out.push(a===b?fmtDM(a):fmtDM(a)+' A '+fmtDM(b)); return out.join(', '); }
 function prodCob(ev){
   const dias=new Set(), t=hoje(); ['mont','ev','desm'].forEach(f=>janelas(ev,f).forEach(j=>{ const l=diasEntre(j.a,j.b); if(l.length<=200) l.forEach(d=>{ if(d>=t) dias.add(d); }); }));
-  const al=ordAloc(itens.filter(x=>x.tipo==='ALOC'&&!x.folga&&x.grupo==='PROD'&&x.eventoId===ev.id));
+  const al=ordAloc(itens.filter(x=>x.tipo==='ALOC'&&!x.folga&&x.fase!=='vt'&&x.grupo==='PROD'&&x.eventoId===ev.id));
   const cob=new Set(); al.forEach(a=>alocDias(a).forEach(d=>cob.add(d)));
   return {al:al,falta:Array.from(dias).filter(d=>!cob.has(d)).sort(),total:dias.size};
 }
 function prodNomes(ev,dia){
   const out=[], ks=[], add=n=>{ n=normName(n); if(!n) return; const k=chaveNome(n.replace(/\(.*$/,'')); if(!k||ks.some(x=>x.indexOf(k)>=0||k.indexOf(x)>=0)) return; ks.push(k); out.push(n); };
   add(ev.contato);
-  itens.forEach(a=>{ if(a.tipo==='ALOC'&&!a.folga&&a.grupo==='PROD'&&a.eventoId===ev.id&&(!dia||alocDias(a).indexOf(dia)>=0)) add(alocNome(a)); });
+  itens.forEach(a=>{ if(a.tipo==='ALOC'&&!a.folga&&a.fase!=='vt'&&a.grupo==='PROD'&&a.eventoId===ev.id&&(!dia||alocDias(a).indexOf(dia)>=0)) add(alocNome(a)); });
   return out; }
 function prodLinhas(ev){ const l=prodNomes(ev); if(!l.length) l.push(prodCob(ev).total?'SEM PRODUTOR · CONTRATAR':'SEM PRODUTOR'); return l; }
 function criarAloc(g,pre){ const o=normItem(Object.assign({id:newId(),tipo:'ALOC',grupo:g,eventoId:'',fase:'',de:'',ate:'',hora:'',funcao:'',obs:'',criadoEm:nowIso(),criadoPor:meNome(),atualizadoEm:nowIso(),atualizadoPor:meNome()},pre||{})); upsertLocal(o); agendar(o.id,0); return o; }
 function criarPessoa(g){ const n=pessoas(g).length; const o=normItem({id:newId(),tipo:'PESSOA',grupo:g,nome:'',vinculo:'NOSSO',ordem:n+1,criadoEm:nowIso(),criadoPor:meNome(),atualizadoEm:nowIso(),atualizadoPor:meNome()}); upsertLocal(o); agendar(o.id,0); return o; }
 /* datas da etapa escolhida (a primeira janela de montagem / evento / desmontagem) */
-function datasFase(ev,f){ const j=ev&&f?janelas(ev,f)[0]:null; return j?{de:j.a,ate:j.b}:null; }
+function datasFase(ev,f){ const j=ev&&f&&f!=='vt'?janelas(ev,f)[0]:null; return j?{de:j.a,ate:j.b}:null; }
 function patchAloc(it,k,v){
   const p={[k]:v};
   if(k==='fase'&&v&&!it.de&&!it.ate){ const d=datasFase(evById(it.eventoId),v); if(d) Object.assign(p,d); }
@@ -2933,13 +2941,13 @@ function alocRowHTML(a,ctx){
     +(p&&a.grupo==='EQUIPE'&&membrosDe(p).length?'<select class="memsel" data-f="membro" aria-label="Equipe toda ou só uma pessoa"'+dis+'><option value=""'+(a.membro?'':' selected')+'>EQUIPE TODA</option>'+membrosDe(p).concat(a.membro&&membrosDe(p).indexOf(normName(a.membro))<0?[normName(a.membro)]:[]).map(n=>'<option value="'+esc(n)+'"'+(normName(a.membro)===n?' selected':'')+'>SÓ '+esc(n)+'</option>').join('')+'</select>':'');
   const inDt=(k,lbl)=>'<input type="text" class="dt" data-f="'+k+'" data-kind="data" inputmode="numeric" placeholder="DD/MM" value="'+esc(a[k]?fmtD(a[k]):'')+'" aria-label="'+esc(lbl)+'" autocomplete="off"'+dis+'>';
   const ev=evById(a.eventoId);
-  let h='<div class="crow arow'+(comEv?' comev':'')+(alocTerc(a)?' terc':'')+'" data-row="'+id+'" style="--evc:'+(ev?evCor(ev.id):'var(--line-strong)')+'">';
+  let h='<div class="crow arow'+(comEv?' comev':'')+(alocTerc(a)?' terc':'')+'" data-row="'+id+'" style="--evc:'+alocCor(a)+'">';
   h+=(comEv?'<label class="c c-ev"><span>Evento</span><select data-f="eventoId" aria-label="Evento"'+dis+'>'+evOpcoes(a.eventoId)+'</select></label>':'')
     +'<div class="c c-quem"><span>'+esc(I.Um)+'</span>'+quem+'</div>'
-    +'<label class="c c-fase"><span>Etapa</span><select data-f="fase" aria-label="Etapa" title="Escolhendo a etapa, os dias vêm da montagem / evento / desmontagem"'+dis+'>'+FASE_OP.map(([v,l])=>'<option value="'+v+'"'+(a.fase===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'
+    +'<label class="c c-fase"><span>Etapa</span><select data-f="fase" aria-label="Etapa" title="Escolhendo a etapa, os dias vêm da montagem / evento / desmontagem"'+dis+'>'+FASE_OP.filter(([v])=>v!=='vt'||a.grupo==='PROD'||a.fase==='vt').map(([v,l])=>'<option value="'+v+'"'+(a.fase===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'
     +'<label class="c c-dt"><span>De</span>'+inDt('de','Do dia')+'</label><label class="c c-dt"><span>Até</span>'+inDt('ate','Até o dia')+'</label>'
     +'<label class="c c-hr"><span>Hora</span><input type="text" class="hr" data-f="hora" data-kind="hora" inputmode="numeric" placeholder="HH:MM" value="'+esc(a.hora)+'" aria-label="Hora de chegada" autocomplete="off"'+dis+'></label>'
-    +'<label class="c c-func"><span>O que faz</span><input type="text" data-f="funcao" value="'+esc(a.funcao)+'" placeholder="'+(a.grupo==='PROD'?'EX: COORDENA A MONTAGEM DO PALCO':'EX: MONTAGEM DO GALPÃO 50X30')+'" aria-label="O que faz" autocomplete="off"'+dis+'></label>'
+    +'<label class="c c-func"><span>'+(a.fase==='vt'?'Onde / com quem':'O que faz')+'</span><input type="text" data-f="funcao" value="'+esc(a.funcao)+'" placeholder="'+(a.fase==='vt'?'EX: VT NO JOCKEY COM O CLIENTE':a.grupo==='PROD'?'EX: COORDENA A MONTAGEM DO PALCO':'EX: MONTAGEM DO GALPÃO 50X30')+'" aria-label="'+(a.fase==='vt'?'Onde / com quem':'O que faz')+'" autocomplete="off"'+dis+'></label>'
     +'<div class="c c-act">'+(ro?'':'<button type="button" class="ib x2" data-act="tirar" title="Tirar essa alocação" aria-label="Tirar essa alocação">×</button>')+'</div>';
   if(ROWDEL===a.id) h+='<div class="confirm">Tirar '+esc(alocNome(a)||'essa alocação')+(ev?' do '+esc(evNome(ev)):'')+'?<button type="button" class="btn danger solid sm" data-act="tirar-sim">Tirar</button><button type="button" class="btn sm" data-act="tirar-nao">Cancelar</button></div>';
   h+=avisosHTML(a);
@@ -2971,6 +2979,12 @@ function folgaToggle(g,pid,d){
   if(d===ate){ setCampo(f.id,{ate:addIso(d,-1)}); return; }
   setCampo(f.id,{ate:addIso(d,-1)}); criarAloc(g,{folga:true,pessoaId:f.pessoaId,nome:f.nome,de:addIso(d,1),ate:ate,obs:f.obs});
 }
+/* clicar no dia em modo VISITA TÉCNICA: marca / desmarca (corta o período se a visita for de vários dias) */
+function vtToggle(g,pid,d){
+  const p=pessoa(pid); if(!p) return; const P=uiG(g), l=((IX.aloc&&IX.aloc.get('p:'+pid))||new Map()).get(d)||[], v=l.find(a=>a.fase==='vt');
+  if(v){ tirarDia(v,d); render(); return; }
+  const o=criarAloc(g,{fase:'vt',pessoaId:pid,nome:normName(p.nome),eventoId:P.ev||'',de:d,ate:d}); FOCO={id:o.id,sel:'[data-f="funcao"]'}; render();
+}
 function alocHead(comEv,g){ return '<div class="ahead'+(comEv?' comev':'')+'" aria-hidden="true">'+(comEv?'<span>Evento</span>':'')+'<span>'+esc(G_INFO[g].Um)+'</span><span>Etapa</span><span>De</span><span>Até</span><span>Hora</span><span>O que faz</span><span></span></div>'; }
 const ordAloc=l=>l.slice().sort((a,b)=>{ const ka=(a.de||'9999')+(a.hora||''), kb=(b.de||'9999')+(b.hora||''); return ka<kb?-1:ka>kb?1:alocNome(a).localeCompare(alocNome(b))||String(a.criadoEm||a.id).localeCompare(String(b.criadoEm||b.id)); });
 
@@ -2994,8 +3008,8 @@ function escalaHTML(g){
   const per=periodo(P), lista=alocsAtivas(g).filter(a=>(!P.ev||a.eventoId===P.ev)&&(!pes||alocKey(a)===pes));
   const M=new Map(); lista.forEach(a=>{ const k=alocKey(a); if(!k) return; let m=M.get(k); if(!m){ m=new Map(); M.set(k,m); } alocDias(a).forEach(d=>{ if(d<per.a||d>per.b) return; let l=m.get(d); if(!l){ l=[]; m.set(d,l); } l.push(a); }); });
   const nav=pnavHTML(I.key,per,k=>lista.filter(a=>alocDias(a).indexOf(k)>=0).length);
-  let h='<div class="toolbar">'+segCadG(g)+(g==='EQUIPE'?segVisEq(P):'')+nav.nav+'<span class="spacer"></span>'+'<button type="button" class="btn" data-act="pdf-esc" data-g="'+g+'">'+(g==='EQUIPE'&&P.vis==='pessoas'?'PDF por pessoa':'PDF da escala')+'</button>'+(ro?'':'<button type="button" class="btn" data-act="folga-add" data-g="'+g+'">+ Folga</button><button type="button" class="btn primary" data-act="aloc-add" data-g="'+g+'">+ Alocar '+esc(I.um)+'</button>')+'</div>'
-    +'<div class="toolbar sub">'+evSelHTML(I.key,P.ev)+pesSelHTML('data-gpes="'+g+'"',pes,[g])+(ro||(g==='EQUIPE'&&P.vis==='pessoas')?'':'<div class="seg mfolga" role="group" aria-label="O que o clique no quadro faz"><span class="segl">Clique marca</span><button type="button" data-mf="'+g+'" data-v="0" class="'+(P.mf?'':'on')+'" aria-pressed="'+!P.mf+'">Alocação</button><button type="button" data-mf="'+g+'" data-v="1" class="'+(P.mf?'on':'')+'" aria-pressed="'+!!P.mf+'">Folga</button></div>')+(g==='EQUIPE'&&P.vis==='pessoas'&&!ro?'<div class="seg mfolga" role="group" aria-label="O que o clique marca"><span class="segl">Clique marca</span><button type="button" data-mfp="aloc" class="'+(P.mfp==='aloc'?'on':'')+'" aria-pressed="'+(P.mfp==='aloc')+'">Alocação</button><button type="button" data-mfp="folga" class="'+(P.mfp==='falta'||P.mfp==='aloc'?'':'on')+'" aria-pressed="'+(P.mfp!=='falta'&&P.mfp!=='aloc')+'">Folga</button><button type="button" data-mfp="falta" class="'+(P.mfp==='falta'?'on fx':'')+'" aria-pressed="'+(P.mfp==='falta')+'">Falta</button></div>':'')+(g==='EQUIPE'&&P.vis==='pessoas'&&!ro&&P.mfp==='aloc'?'<label class="sel">No evento <select data-aev="1"><option value="">— ESCOLHA O EVENTO</option>'+evOpcoes(P.aev||P.ev||'').replace(/^<option value=""[^>]*>[^<]*<\/option>/,'')+'</select></label>':'')+'<span class="lbl">'+(g==='EQUIPE'&&P.vis==='pessoas'?(P.mfp==='aloc'?'Clique no dia da pessoa pra alocar nesse evento · clique de novo pra tirar':P.mfp==='falta'?'Clique no dia de quem faltou (F vermelho) · clique de novo pra tirar':'Clique no dia da pessoa pra folgar ou tirar a folga'):P.mf?'Clique no dia pra marcar ou tirar a folga':'Clique no quadrinho vazio pra alocar · no colorido pra editar')+'</span></div>'+nav.semana;
+  let h='<div class="toolbar">'+segCadG(g)+(g==='EQUIPE'?segVisEq(P):'')+nav.nav+'<span class="spacer"></span>'+'<button type="button" class="btn" data-act="pdf-esc" data-g="'+g+'">'+(g==='EQUIPE'&&P.vis==='pessoas'?'PDF por pessoa':'PDF da escala')+'</button>'+(ro?'':'<button type="button" class="btn" data-act="folga-add" data-g="'+g+'">+ Folga</button>'+(g==='PROD'?'<button type="button" class="btn" data-act="vt-add" data-g="'+g+'">+ Visita técnica</button>':'')+'<button type="button" class="btn primary" data-act="aloc-add" data-g="'+g+'">+ Alocar '+esc(I.um)+'</button>')+'</div>'
+    +'<div class="toolbar sub">'+evSelHTML(I.key,P.ev)+pesSelHTML('data-gpes="'+g+'"',pes,[g])+(ro||(g==='EQUIPE'&&P.vis==='pessoas')?'':'<div class="seg mfolga" role="group" aria-label="O que o clique no quadro faz"><span class="segl">Clique marca</span><button type="button" data-mf="'+g+'" data-v="0" class="'+(P.mf?'':'on')+'" aria-pressed="'+!P.mf+'">Alocação</button><button type="button" data-mf="'+g+'" data-v="1" class="'+(P.mf===true?'on':'')+'" aria-pressed="'+(P.mf===true)+'">Folga</button>'+(g==='PROD'?'<button type="button" data-mf="'+g+'" data-v="2" class="'+(P.mf==='vt'?'on':'')+'" aria-pressed="'+(P.mf==='vt')+'">Visita técnica</button>':'')+'</div>')+(g==='EQUIPE'&&P.vis==='pessoas'&&!ro?'<div class="seg mfolga" role="group" aria-label="O que o clique marca"><span class="segl">Clique marca</span><button type="button" data-mfp="aloc" class="'+(P.mfp==='aloc'?'on':'')+'" aria-pressed="'+(P.mfp==='aloc')+'">Alocação</button><button type="button" data-mfp="folga" class="'+(P.mfp==='falta'||P.mfp==='aloc'?'':'on')+'" aria-pressed="'+(P.mfp!=='falta'&&P.mfp!=='aloc')+'">Folga</button><button type="button" data-mfp="falta" class="'+(P.mfp==='falta'?'on fx':'')+'" aria-pressed="'+(P.mfp==='falta')+'">Falta</button></div>':'')+(g==='EQUIPE'&&P.vis==='pessoas'&&!ro&&P.mfp==='aloc'?'<label class="sel">No evento <select data-aev="1"><option value="">— ESCOLHA O EVENTO</option>'+evOpcoes(P.aev||P.ev||'').replace(/^<option value=""[^>]*>[^<]*<\/option>/,'')+'</select></label>':'')+'<span class="lbl">'+(g==='EQUIPE'&&P.vis==='pessoas'?(P.mfp==='aloc'?'Clique no dia da pessoa pra alocar nesse evento · clique de novo pra tirar':P.mfp==='falta'?'Clique no dia de quem faltou (F vermelho) · clique de novo pra tirar':'Clique no dia da pessoa pra folgar ou tirar a folga'):P.mf==='vt'?'Clique no dia pra marcar ou tirar a visita técnica · depois escreva onde / com quem':P.mf?'Clique no dia pra marcar ou tirar a folga':'Clique no quadrinho vazio pra alocar · no colorido pra editar')+'</span></div>'+nav.semana;
   const ds=diasEntre(per.a,per.b), t=hoje(), ps=pessoas(g);
   const folgasP=folgasAtivas(g).filter(f=>!pes||alocKey(f)===pes), FM=new Map(); folgasP.forEach(f=>{ const k=alocKey(f); if(!k||f.membro) return; let m=FM.get(k); if(!m){ m=new Map(); FM.set(k,m); } alocDias(f).forEach(d=>m.set(d,f)); });
   if(g==='EQUIPE'&&P.vis==='pessoas'){ h+=pessoasMapaHTML(per,pes);
@@ -3018,29 +3032,33 @@ function escalaHTML(g){
       const m=M.get(r.key);
       const fm=FM.get(r.key);
       h+='<tr><td class="nm"><b title="'+esc(r.nm)+'">'+esc(r.nm)+'</b>'+(r.sub?'<small title="'+esc(r.sub)+'">'+esc(r.sub)+'</small>':'')+'</td>'+ds.map(d=>{ const arr=m?(m.get(d)||[]):[], fo=fm&&fm.get(d), cls='d'+(isWE(d)?' we':'')+(d===t?' today':'');
-        const fchip=fo?'<div class="fc folga'+(arr.length?' bate':'')+'"'+(P.mf&&r.pid&&!ro?' data-folga="'+esc(r.pid)+'" data-g="'+g+'" data-k="'+d+'"':' data-aloc="'+esc(fo.id)+'"')+' title="'+esc('FOLGA'+(tr(fo.obs)?' · '+normName(fo.obs):'')+(arr.length?' · MAS TEM ALOCAÇÃO NESSE DIA':''))+'">'+(per.modo==='mes'?'F':'FOLGA')+'</div>':'';
-        if(P.mf&&!arr.length&&!fo) return '<td class="'+cls+(ro||!r.pid?'':' novo nf')+'"'+(ro||!r.pid?'':' data-folga="'+esc(r.pid)+'" data-g="'+g+'" data-k="'+d+'" title="Marcar folga nesse dia"')+'></td>';
+        const fchip=fo?'<div class="fc folga'+(arr.length?' bate':'')+'"'+(P.mf===true&&r.pid&&!ro?' data-folga="'+esc(r.pid)+'" data-g="'+g+'" data-k="'+d+'"':' data-aloc="'+esc(fo.id)+'"')+' title="'+esc('FOLGA'+(tr(fo.obs)?' · '+normName(fo.obs):'')+(arr.length?' · MAS TEM ALOCAÇÃO NESSE DIA':''))+'">'+(per.modo==='mes'?'F':'FOLGA')+'</div>':'';
+        if(P.mf==='vt'&&r.pid&&!ro&&!fo){ const v=arr.find(a=>a.fase==='vt'&&'p:'+a.pessoaId===r.key);
+          if(!arr.length) return '<td class="'+cls+' novo"'+' data-vtp="'+esc(r.pid)+'" data-g="'+g+'" data-vtk="'+d+'" title="Marcar visita técnica nesse dia"></td>';
+          if(v&&arr.length===1) return '<td class="'+cls+'"><div class="fc" data-vtp="'+esc(r.pid)+'" data-g="'+g+'" data-vtk="'+d+'" style="--evc:'+alocCor(v)+'" title="'+esc('VISITA TÉCNICA'+(tr(v.funcao)?' · '+normName(v.funcao):'')+' · clique pra tirar')+'">'+esc(alocSig(v))+(evById(v.eventoId)?'<small>VT</small>':'')+'</div></td>'; }
+        if(P.mf===true&&!arr.length&&!fo) return '<td class="'+cls+(ro||!r.pid?'':' novo nf')+'"'+(ro||!r.pid?'':' data-folga="'+esc(r.pid)+'" data-g="'+g+'" data-k="'+d+'" title="Marcar folga nesse dia"')+'></td>';
         if(!arr.length&&fo) return '<td class="'+cls+'">'+fchip+'</td>';
         const ind=!arr.length&&MM.get(r.key)&&MM.get(r.key).get(d);
         if(ind&&ind.length){ const e=evById(ind[0].eventoId), nm=Array.from(new Set(ind.map(a=>normName(a.membro)))); return '<td class="'+cls+'"><div class="fc parc" data-aloc="'+esc(ind[0].id)+'" style="--evc:'+(e?evCor(e.id):'var(--line-strong)')+'" title="'+esc('SÓ '+nm.join(', ')+(e?' · '+evNome(e):''))+'">'+esc(e?sigla(e.id):'?')+'<small>'+nm.length+(per.modo==='mes'?'':' PESS.')+'</small></div></td>'; }
         if(!arr.length) return '<td class="'+cls+(ro||!r.pid?'':' novo')+'"'+(ro||!r.pid?'':' data-anew="'+esc(r.pid)+'" data-g="'+g+'" data-k="'+d+'" title="Alocar nesse dia"')+'></td>';
         if(fo) return '<td class="'+cls+'">'+fchip+'</td>';
-        const evs=Array.from(new Set(arr.map(a=>a.eventoId||'')));
-        const tip=arr.map(a=>{ const e=evById(a.eventoId); return (e?evNome(e):'SEM EVENTO')+(a.fase?' · '+PHN[a.fase]:'')+(a.hora?' · '+a.hora:'')+(tr(a.funcao)?' · '+normName(a.funcao):''); }).join('\n');
-        if(evs.length>1) return '<td class="'+cls+'"><div class="fc multi" data-aloc="'+esc(arr[0].id)+'" title="'+esc(tip)+'">'+evs.length+(per.modo==='mes'?'':' EVENTOS')+'<small>'+esc(evs.map(e=>e?sigla(e):'?').join('·').slice(0,18))+'</small></div></td>';
+        const evs=Array.from(new Set(arr.map(a=>a.eventoId||(a.fase==='vt'?'__vt':''))));
+        const tip=arr.map(a=>{ return alocEvNome(a)+(a.fase&&(a.eventoId||a.fase!=='vt')?' · '+PHN[a.fase]:'')+(a.hora?' · '+a.hora:'')+(tr(a.funcao)?' · '+normName(a.funcao):''); }).join('\n');
+        if(evs.length>1) return '<td class="'+cls+'"><div class="fc multi" data-aloc="'+esc(arr[0].id)+'" title="'+esc(tip)+'">'+evs.length+(per.modo==='mes'?'':' EVENTOS')+'<small>'+esc(evs.map(e=>e==='__vt'?'VT':e?sigla(e):'?').join('·').slice(0,18))+'</small></div></td>';
         const a=arr[0], e=evById(a.eventoId);
-        return '<td class="'+cls+'"><div class="fc" data-aloc="'+esc(a.id)+'" style="--evc:'+(e?evCor(e.id):'var(--line-strong)')+'" title="'+esc(tip)+'">'+esc(e?sigla(e.id):'?')+(a.fase?'<small>'+FASE_L[a.fase]+'</small>':'')+'</div></td>'; }).join('')+'</tr>'; });
+        return '<td class="'+cls+'"><div class="fc" data-aloc="'+esc(a.id)+'" style="--evc:'+alocCor(a)+'" title="'+esc(tip)+'">'+esc(alocSig(a))+(a.fase&&(e||a.fase!=='vt')?'<small>'+FASE_L[a.fase]+'</small>':'')+'</div></td>'; }).join('')+'</tr>'; });
     h+='</tbody></table></div>';
     const evsJan=new Set(); M.forEach(m=>m.forEach(l=>l.forEach(a=>{ if(a.eventoId) evsJan.add(a.eventoId); })));
-    if(evsJan.size) h+='<div class="flegend">'+Array.from(evsJan).map(id=>'<span><i style="--evc:'+evCor(id)+'"></i>'+esc(sigla(id))+' = '+esc(evNome(evById(id)))+'</span>').join('')+'<span><b>M</b> montagem · <b>E</b> evento · <b>D</b> desmontagem</span><span><i class="multi"></i>2 eventos no mesmo dia: conferir</span><span><i class="folga"></i>folga</span></div>';
+    let temVt=false; M.forEach(m=>m.forEach(l=>l.forEach(a=>{ if(a.fase==='vt') temVt=true; })));
+    if(evsJan.size||temVt) h+='<div class="flegend">'+Array.from(evsJan).map(id=>'<span><i style="--evc:'+evCor(id)+'"></i>'+esc(sigla(id))+' = '+esc(evNome(evById(id)))+'</span>').join('')+'<span><b>M</b> montagem · <b>E</b> evento · <b>D</b> desmontagem</span><span><i class="multi"></i>2 eventos no mesmo dia: conferir</span><span><i class="folga"></i>folga</span>'+(temVt?'<span><i style="--evc:'+VT_COR+'"></i><b>VT</b> visita técnica</span>':'')+'</div>';
   }
   /* lista das alocações do período, por evento */
   const noPer=ordAloc(lista.filter(a=>alocDias(a).some(d=>d>=per.a&&d<=per.b))), semDia=ordAloc(lista.filter(a=>!alocDias(a).length));
-  const porEv=new Map(); noPer.forEach(a=>{ const k=a.eventoId||''; if(!porEv.has(k)) porEv.set(k,[]); porEv.get(k).push(a); });
+  const porEv=new Map(); noPer.forEach(a=>{ const k=a.eventoId||(a.fase==='vt'?'__vt':''); if(!porEv.has(k)) porEv.set(k,[]); porEv.get(k).push(a); });
   const ks=Array.from(porEv.keys()).sort((a,b)=>{ const pa=a&&evPer(evById(a)), pb=b&&evPer(evById(b)); return (pa?pa.a:'9999')<(pb?pb.a:'9999')?-1:1; });
   if(noPer.length||semDia.length) h+='<h3 class="sech">'+esc(I.titulo)+' alocad'+(g==='PROD'?'os':'as')+' '+esc(perQual(per))+'</h3>';
   ks.forEach(k=>{ const e=evById(k), l=porEv.get(k);
-    h+='<div class="dgrp"><div class="dh" style="background:'+(e?evCor(e.id):'var(--warn)')+'"><b>'+esc(e?evNome(e):'Sem evento')+'</b><span>'+plural(l.length,I.um,I.uns)+(e&&localCurto(e)?' · '+esc(localCurto(e)):'')+'</span></div><div class="alist">'+alocHead(true,g)+l.map(a=>alocRowHTML(a,{ev:true})).join('')+'</div></div>'; });
+    h+='<div class="dgrp"><div class="dh" style="background:'+(e?evCor(e.id):k==='__vt'?VT_COR:'var(--warn)')+'"><b>'+esc(e?evNome(e):k==='__vt'?'Visitas técnicas':'Sem evento')+'</b><span>'+plural(l.length,I.um,I.uns)+(e&&localCurto(e)?' · '+esc(localCurto(e)):'')+'</span></div><div class="alist">'+(k==='__vt'?alocHead(true,g).replace('O que faz','Onde / com quem'):alocHead(true,g))+l.map(a=>alocRowHTML(a,{ev:true})).join('')+'</div></div>'; });
   if(semDia.length) h+='<div class="dgrp"><div class="dh sem"><b>Sem dias definidos</b><span>'+plural(semDia.length,I.um,I.uns)+'</span></div><div class="alist">'+alocHead(true,g)+semDia.map(a=>alocRowHTML(a,{ev:true})).join('')+'</div></div>';
   const fl=ordAloc(folgasP.filter(f=>!alocDias(f).length||alocDias(f).some(d=>d>=per.a&&d<=per.b)));
   if(fl.length) h+='<div class="dgrp"><div class="dh folga"><b>Folgas</b><span>'+plural(fl.length,'folga','folgas')+' '+esc(perQual(per))+'</span></div><div class="alist">'+folgaHead(g)+fl.map(folgaRowHTML).join('')+'</div></div>';
@@ -3106,7 +3124,7 @@ async function pdfCalendario(){
     pdfCab(P,'AGENDA · '+nm,'MÊS DE '+mt,plural(dias.size,'DIA OCUPADO','DIAS OCUPADOS')+' DE '+nD+(fds.size?' · '+fds.size+' DE FOLGA':''));
     if(!l.length){ P.font('bold',11); P.tc(C.muted); P.T('NADA ALOCADO NESSE MÊS.',P.M,P.y+4); }
     else pdfTabela(P,[{h:'DIAS',w:34,b:true},{h:'EVENTO',w:58,b:true},{h:'LOCAL',w:62,mut:true,fs:7.2},{h:'ETAPA',w:26},{h:'HORA',w:14},{h:'O QUE FAZ',w:40}],
-      l.map(a=>{ if(a.folga) return {c:[alocDiasTxt(a),'FOLGA','-','-','-',normName(a.obs)||'-'],mark:C.line}; const e=evById(a.eventoId); return {c:[alocDiasTxt(a),e?evNome(e):'SEM EVENTO',e?normName(e.local)||'-':'-',a.fase?PHN[a.fase]:'-',a.hora||'-',normName(a.funcao)||'-'],mark:e?hex(evCor(e.id)):C.line}; }));
+      l.map(a=>{ if(a.folga) return {c:[alocDiasTxt(a),'FOLGA','-','-','-',normName(a.obs)||'-'],mark:C.line}; const e=evById(a.eventoId); return {c:[alocDiasTxt(a),alocEvNome(a),e?normName(e.local)||'-':'-',a.fase?PHN[a.fase]:'-',a.hora||'-',normName(a.funcao)||'-'],mark:e?hex(evCor(e.id)):C.line}; }));
     pdfRodape(P,'AGENDA · '+nm+' · '+mt);
     abrirPDF('AGENDA_'+pdfSafe(nm).replace(/[^A-Z0-9]+/g,'-').slice(0,40)+'_'+m.replace('-','')+'.pdf',P.doc.output('arraybuffer'));
     return;
@@ -3129,7 +3147,7 @@ async function pdfCalendario(){
       } else if(it.tipo==='EQUIP'){ if(fo('emp')&&eqDias(it).indexOf(d)>=0) rows.push({o:'3',c:['','EMPILHADEIRA',en,itNome(it),tr(it.motorista)?'OPERADOR '+normName(it.motorista):'-'],mark:mk}); }
       else if(tudo&&it.dias.indexOf(d)>=0) rows.push({o:'6',c:[it.hora||'-','CARRO',en,itNome(it)+(tr(it.motorista)?'\nMOT. '+normName(it.motorista):''),normArea(it.leva)||'-'],mark:mk}); });
     alocsAtivas().forEach(a=>{ if(alocDias(a).indexOf(d)<0) return; const g=a.grupo==='PROD'?'prod':'eqp'; if(!fo(g)) return; const e=evById(a.eventoId);
-      rows.push({o:(g==='prod'?'4':'5')+(a.hora||'99'),c:[a.hora||'-',g==='prod'?'PRODUTOR':'EQUIPE',e?evNome(e):'SEM EVENTO',alocNome(a)+(alocTerc(a)?' (TERCEIRIZADO'+(alocEmpresa(a)?' · '+alocEmpresa(a):'')+')':''),[a.fase?PHN[a.fase]:'',normName(a.funcao)].filter(Boolean).join(' · ')||'-'],mark:e?hex(evCor(e.id)):C.line}); });
+      rows.push({o:(g==='prod'?'4':'5')+(a.hora||'99'),c:[a.hora||'-',a.fase==='vt'?(g==='prod'?'PRODUTOR · VT':'EQUIPE · VT'):g==='prod'?'PRODUTOR':'EQUIPE',alocEvNome(a),alocNome(a)+(alocTerc(a)?' (TERCEIRIZADO'+(alocEmpresa(a)?' · '+alocEmpresa(a):'')+')':''),[a.fase?PHN[a.fase]:'',normName(a.funcao)].filter(Boolean).join(' · ')||'-'],mark:e?hex(evCor(e.id)):C.line}); });
     folgasAtivas().forEach(f=>{ if(alocDias(f).indexOf(d)<0||!fo(f.grupo==='PROD'?'prod':'eqp')) return; rows.push({o:'7',c:['-','FOLGA','-',alocNome(f)+' ('+(f.grupo==='PROD'?'PRODUTOR':'EQUIPE')+')',normName(f.obs)||'-'],mark:C.line}); });
     if(!rows.length) return; algum=true;
     rows.sort((x,y)=>x.o<y.o?-1:x.o>y.o?1:0);
@@ -3158,14 +3176,14 @@ async function pdfEscala(g){
     const ds=diasEntre(per.a,per.b), wN=ds.length>1?Math.floor((P.CW-58)/ds.length):P.CW-58;
     pdfSub(P,'QUADRO',plural(ordem.length,I.um.toUpperCase(),I.uns.toUpperCase()));
     pdfTabela(P,[{h:I.Um.toUpperCase(),w:58,b:true,fs:7.6}].concat(ds.map(d=>({h:DIAS3[parseISO(d).getDay()]+' '+fmtDM(d),w:wN,fs:7}))),
-      ordem.map(k=>({c:[nomeK(k)].concat(ds.map(d=>by.get(k).filter(a=>alocDias(a).indexOf(d)>=0&&!(a.folga&&a.membro)).map(a=>{ if(a.folga) return 'FOLGA'; const e=evById(a.eventoId); return (e?sigla(e.id):'?')+(a.fase?' '+FASE_L[a.fase]:'')+(a.hora?' '+a.hora:''); }).join('\n')||'-'))})));
+      ordem.map(k=>({c:[nomeK(k)].concat(ds.map(d=>by.get(k).filter(a=>alocDias(a).indexOf(d)>=0&&!(a.folga&&a.membro)).map(a=>{ if(a.folga) return 'FOLGA'; const e=evById(a.eventoId); return alocSig(a)+(a.fase&&(e||a.fase!=='vt')?' '+FASE_L[a.fase]:'')+(a.hora?' '+a.hora:''); }).join('\n')||'-'))})));
     const evs=Array.from(new Set(lista.map(a=>a.eventoId).filter(Boolean)));
     if(evs.length){ P.font('normal',7.4); P.tc(C.muted); const txt=evs.map(id=>sigla(id)+' = '+evNome(evById(id))).join('   ·   ')+'   ·   M MONTAGEM · E EVENTO · D DESMONTAGEM'; P.wrap(txt,P.CW).forEach(l=>{ P.ensure(5); P.T(l,P.M,P.y); P.y+=3.6; }); P.y+=4; }
   }
   pdfSub(P,'DETALHE POR '+I.um.toUpperCase(),'');
   ordem.forEach(k=>{ const l=ordAloc(by.get(k)); P.ensure(30); pdfBarra(P,nomeK(k),plural(l.length,'ALOCAÇÃO','ALOCAÇÕES'));
     pdfTabela(P,[{h:'DIAS',w:34,b:true},{h:'EVENTO',w:58,b:true},{h:'LOCAL',w:62,mut:true,fs:7.2},{h:'ETAPA',w:26},{h:'HORA',w:14},{h:'O QUE FAZ',w:40}],
-      l.map(a=>{ if(a.folga) return {c:[alocDiasTxt(a),(a.falta?'FALTA':'FOLGA')+(a.membro?' · '+(a.falta?'':'SÓ ')+normName(a.membro):''),'-','-','-',normName(a.obs)||'-'],mark:C.line}; const e=evById(a.eventoId); return {c:[alocDiasTxt(a),e?evNome(e):'SEM EVENTO',e?normName(e.local)||'-':'-',a.fase?PHN[a.fase]:'-',a.hora||'-',normName(a.funcao)||'-'],mark:e?hex(evCor(e.id)):C.line}; })); });
+      l.map(a=>{ if(a.folga) return {c:[alocDiasTxt(a),(a.falta?'FALTA':'FOLGA')+(a.membro?' · '+(a.falta?'':'SÓ ')+normName(a.membro):''),'-','-','-',normName(a.obs)||'-'],mark:C.line}; const e=evById(a.eventoId); return {c:[alocDiasTxt(a),alocEvNome(a),e?normName(e.local)||'-':'-',a.fase?PHN[a.fase]:'-',a.hora||'-',normName(a.funcao)||'-'],mark:e?hex(evCor(e.id)):C.line}; })); });
   pdfRodape(P,'ESCALA '+(g==='PROD'?'DA PRODUÇÃO':'DAS EQUIPES')+' · '+perTxt(per));
   abrirPDF(pdfNome('ESCALA-'+(g==='PROD'?'PRODUCAO':'EQUIPES'),per),P.doc.output('arraybuffer'));
 }
@@ -3346,7 +3364,7 @@ function relEventos(o){ return relEvsPeriodo(o).filter(e=>!o.evs||o.evs.has(e.id
 const relEvOk=(id,o)=>o.evs?o.evs.has(id):true;
 const relPerTxt=o=>o.a===o.b?fmtDL(o.a):fmtD(o.a)+' A '+fmtD(o.b);
 const relJan=(e,f)=>janelas(e,f).map(j=>j.a===j.b?fmtDM(j.a):fmtDM(j.a)+' A '+fmtDM(j.b)).join(', ');
-const FASE_TXT={mont:'EM MONTAGEM',ev:'DIA DE EVENTO',desm:'EM DESMONTAGEM'};
+const FASE_TXT={mont:'EM MONTAGEM',ev:'DIA DE EVENTO',desm:'EM DESMONTAGEM',vt:'VISITA TÉCNICA'};
 
 /* ---- básico: um evento por linha ---- */
 function relBasico(o){
@@ -3377,7 +3395,7 @@ function relDia(d,o){
     } else if(it.tipo==='EQUIP'){ if(I.emp&&eqDias(it).indexOf(d)>=0) rows.push({o:'3',c:['','EMPILHADEIRA',en,itNome(it),tr(it.motorista)?'OPERADOR '+normName(it.motorista):'-'],css:cor,mark:mk}); }
     else if(I.carro&&it.dias.indexOf(d)>=0) rows.push({o:'6',c:[it.hora||'-','CARRO',en,itNome(it)+(tr(it.motorista)?'\nMOT. '+normName(it.motorista):''),normArea(it.leva)||'-'],css:cor,mark:mk}); });
   alocsAtivas().forEach(a=>{ if(alocDias(a).indexOf(d)<0) return; const g=a.grupo==='PROD'?'prod':'eqp'; if(!I[g]) return; if(o.evs&&!o.evs.has(a.eventoId)) return; const e=evById(a.eventoId);
-    rows.push({o:(g==='prod'?'4':'5')+(a.hora||'99'),c:[a.hora||'-',g==='prod'?'PRODUTOR':'EQUIPE',e?evNome(e):'SEM EVENTO',alocNome(a)+(alocTerc(a)?' (TERCEIRIZADO'+(alocEmpresa(a)?' · '+alocEmpresa(a):'')+')':''),[a.fase?PHN[a.fase]:'',normName(a.funcao)].filter(Boolean).join(' · ')||'-'],css:e?evCor(e.id):'var(--line-strong)',mark:e?hex(evCor(e.id)):C.line}); });
+    rows.push({o:(g==='prod'?'4':'5')+(a.hora||'99'),c:[a.hora||'-',a.fase==='vt'?(g==='prod'?'PRODUTOR · VT':'EQUIPE · VT'):g==='prod'?'PRODUTOR':'EQUIPE',alocEvNome(a),alocNome(a)+(alocTerc(a)?' (TERCEIRIZADO'+(alocEmpresa(a)?' · '+alocEmpresa(a):'')+')':''),[a.fase?PHN[a.fase]:'',normName(a.funcao)].filter(Boolean).join(' · ')||'-'],css:e?evCor(e.id):'var(--line-strong)',mark:e?hex(evCor(e.id)):C.line}); });
   if(I.folga){
     folgasAtivas().forEach(f=>{ if(alocDias(f).indexOf(d)<0||!I[f.grupo==='PROD'?'prod':'eqp']) return; rows.push({o:'7',c:['-','FOLGA','-',alocNome(f)+' ('+(f.grupo==='PROD'?'PRODUTOR':'EQUIPE')+')',normName(f.obs)||'-'],css:'var(--muted)',mark:C.line}); });
     faltasAtivas().forEach(f=>{ if(alocDias(f).indexOf(d)<0||!I.eqp) return; rows.push({o:'8',c:['-','FALTA','-',alocNome(f),normName(f.obs)||'-'],css:'var(--danger)',mark:C.bad}); });
