@@ -747,6 +747,7 @@ body.pv-open,body.login-open,body.p-open{overflow:hidden}
 .fq.pes td.tt.falta{color:var(--on-accent);background:var(--danger)}
 .flegend i.falta{background:var(--danger)}
 .dh.falta{background:var(--danger)}
+.seg.mfolga button.on.rx{background:var(--ink);border-color:var(--ink);color:var(--surface)}
 .seg.mfolga button.on.fx{background:var(--danger);border-color:var(--danger);color:var(--on-accent)}
 .cc-falta{color:var(--danger);font-weight:700}
 
@@ -2430,8 +2431,8 @@ function onMainClick(e){
   const gc=t.closest('[data-gcad]'); if(gc){ uiG(gc.dataset.gcad).cad=gc.dataset.v==='1'; ROWDEL=null; saveUI(); render(); return; }
   const ev2=t.closest('[data-eqvis]'); if(ev2){ UI.eqp.vis=ev2.dataset.eqvis==='pessoas'?'pessoas':'equipe'; saveUI(); render(); return; }
   const mfo=t.closest('[data-mfolga]'); if(mfo){ if(readOnly) return; const pid=mfo.dataset.mfolga, mb=mfo.dataset.mb, d=mfo.dataset.k;
-    if(UI.eqp.mfp==='aloc') membroAlocToggle(pid,mb,d); else if(UI.eqp.mfp==='falta'||faltaMembroDias(pid,mb).has(d)) membroFaltaToggle(pid,mb,d); else membroFolgaToggle(pid,mb,d); render(); return; }
-  const mfp=t.closest('[data-mfp]'); if(mfp){ UI.eqp.mfp=['aloc','falta'].indexOf(mfp.dataset.mfp)>=0?mfp.dataset.mfp:'folga'; render(); return; }
+    if(UI.eqp.mfp==='rem') membroRemover(pid,mb,d); else if(UI.eqp.mfp==='aloc') membroAlocToggle(pid,mb,d); else if(UI.eqp.mfp==='falta'||faltaMembroDias(pid,mb).has(d)) membroFaltaToggle(pid,mb,d); else membroFolgaToggle(pid,mb,d); render(); return; }
+  const mfp=t.closest('[data-mfp]'); if(mfp){ UI.eqp.mfp=['aloc','falta','rem'].indexOf(mfp.dataset.mfp)>=0?mfp.dataset.mfp:'folga'; render(); return; }
   const mf=t.closest('[data-mf]'); if(mf){ uiG(mf.dataset.mf).mf=mf.dataset.v==='1'?true:mf.dataset.v==='2'&&mf.dataset.mf==='PROD'?'vt':false; render(); return; }
   const vtc=t.closest('[data-vtk]'); if(vtc){ if(readOnly) return; vtToggle(vtc.dataset.g,vtc.dataset.vtp,vtc.dataset.vtk); return; }
   const fg=t.closest('[data-folga]'); if(fg){ if(readOnly) return; folgaToggle(fg.dataset.g,fg.dataset.folga,fg.dataset.k); render(); return; }
@@ -3188,7 +3189,7 @@ function escalaHTML(g){
   const M=new Map(); lista.forEach(a=>{ const k=alocKey(a); if(!k) return; let m=M.get(k); if(!m){ m=new Map(); M.set(k,m); } alocDias(a).forEach(d=>{ if(d<per.a||d>per.b) return; let l=m.get(d); if(!l){ l=[]; m.set(d,l); } l.push(a); }); });
   const nav=pnavHTML(I.key,per,k=>lista.filter(a=>alocDias(a).indexOf(k)>=0).length);
   let h='<div class="toolbar">'+segCadG(g)+(g==='EQUIPE'?segVisEq(P):'')+nav.nav+'<span class="spacer"></span>'+'<button type="button" class="btn" data-act="pdf-esc" data-g="'+g+'">'+(g==='EQUIPE'&&P.vis==='pessoas'?'PDF por pessoa':'PDF da escala')+'</button>'+(ro?'':'<button type="button" class="btn" data-act="folga-add" data-g="'+g+'">+ Folga</button>'+(g==='PROD'?'<button type="button" class="btn" data-act="vt-add" data-g="'+g+'">+ Visita técnica</button>':'')+'<button type="button" class="btn primary" data-act="aloc-add" data-g="'+g+'">+ Alocar '+esc(I.um)+'</button>')+'</div>'
-    +'<div class="toolbar sub">'+evSelHTML(I.key,P.ev)+pesSelHTML('data-gpes="'+g+'"',pes,[g])+(ro||(g==='EQUIPE'&&P.vis==='pessoas')?'':'<div class="seg mfolga" role="group" aria-label="O que o clique no quadro faz"><span class="segl">Clique marca</span><button type="button" data-mf="'+g+'" data-v="0" class="'+(P.mf?'':'on')+'" aria-pressed="'+!P.mf+'">Alocação</button><button type="button" data-mf="'+g+'" data-v="1" class="'+(P.mf===true?'on':'')+'" aria-pressed="'+(P.mf===true)+'">Folga</button>'+(g==='PROD'?'<button type="button" data-mf="'+g+'" data-v="2" class="'+(P.mf==='vt'?'on':'')+'" aria-pressed="'+(P.mf==='vt')+'">Visita técnica</button>':'')+'</div>')+(g==='EQUIPE'&&P.vis==='pessoas'&&!ro?'<div class="seg mfolga" role="group" aria-label="O que o clique marca"><span class="segl">Clique marca</span><button type="button" data-mfp="aloc" class="'+(P.mfp==='aloc'?'on':'')+'" aria-pressed="'+(P.mfp==='aloc')+'">Alocação</button><button type="button" data-mfp="folga" class="'+(P.mfp==='falta'||P.mfp==='aloc'?'':'on')+'" aria-pressed="'+(P.mfp!=='falta'&&P.mfp!=='aloc')+'">Folga</button><button type="button" data-mfp="falta" class="'+(P.mfp==='falta'?'on fx':'')+'" aria-pressed="'+(P.mfp==='falta')+'">Falta</button></div>':'')+(g==='EQUIPE'&&P.vis==='pessoas'&&!ro&&P.mfp==='aloc'?'<label class="sel">No evento <select data-aev="1"><option value="">— ESCOLHA O EVENTO</option>'+evOpcoes(P.aev||P.ev||'').replace(/^<option value=""[^>]*>[^<]*<\/option>/,'')+'</select></label>':'')+'<span class="lbl">'+(g==='EQUIPE'&&P.vis==='pessoas'?(P.mfp==='aloc'?'Clique no dia da pessoa pra alocar nesse evento · clique de novo pra tirar':P.mfp==='falta'?'Clique no dia de quem faltou (F vermelho) · clique de novo pra tirar':'Clique no dia da pessoa pra folgar ou tirar a folga'):P.mf==='vt'?'Clique no dia pra marcar ou tirar a visita técnica · depois escreva o local':P.mf?'Clique no dia pra marcar ou tirar a folga':'Clique no quadrinho vazio pra alocar · no colorido pra editar')+'</span></div>'+nav.semana;
+    +'<div class="toolbar sub">'+evSelHTML(I.key,P.ev)+pesSelHTML('data-gpes="'+g+'"',pes,[g])+(ro||(g==='EQUIPE'&&P.vis==='pessoas')?'':'<div class="seg mfolga" role="group" aria-label="O que o clique no quadro faz"><span class="segl">Clique marca</span><button type="button" data-mf="'+g+'" data-v="0" class="'+(P.mf?'':'on')+'" aria-pressed="'+!P.mf+'">Alocação</button><button type="button" data-mf="'+g+'" data-v="1" class="'+(P.mf===true?'on':'')+'" aria-pressed="'+(P.mf===true)+'">Folga</button>'+(g==='PROD'?'<button type="button" data-mf="'+g+'" data-v="2" class="'+(P.mf==='vt'?'on':'')+'" aria-pressed="'+(P.mf==='vt')+'">Visita técnica</button>':'')+'</div>')+(g==='EQUIPE'&&P.vis==='pessoas'&&!ro?'<div class="seg mfolga" role="group" aria-label="O que o clique marca"><span class="segl">Clique marca</span><button type="button" data-mfp="aloc" class="'+(P.mfp==='aloc'?'on':'')+'" aria-pressed="'+(P.mfp==='aloc')+'">Alocação</button><button type="button" data-mfp="folga" class="'+(P.mfp==='falta'||P.mfp==='aloc'||P.mfp==='rem'?'':'on')+'" aria-pressed="'+(P.mfp!=='falta'&&P.mfp!=='aloc'&&P.mfp!=='rem')+'">Folga</button><button type="button" data-mfp="falta" class="'+(P.mfp==='falta'?'on fx':'')+'" aria-pressed="'+(P.mfp==='falta')+'">Falta</button><button type="button" data-mfp="rem" class="'+(P.mfp==='rem'?'on rx':'')+'" aria-pressed="'+(P.mfp==='rem')+'">Remover</button></div>':'')+(g==='EQUIPE'&&P.vis==='pessoas'&&!ro&&P.mfp==='aloc'?'<label class="sel">No evento <select data-aev="1"><option value="">— ESCOLHA O EVENTO</option>'+evOpcoes(P.aev||P.ev||'').replace(/^<option value=""[^>]*>[^<]*<\/option>/,'')+'</select></label>':'')+'<span class="lbl">'+(g==='EQUIPE'&&P.vis==='pessoas'?(P.mfp==='rem'?'Clique no dia da pessoa pra tirar o que estiver marcado (alocação, folga ou falta) · se a equipe toda estiver alocada, sai só ela':P.mfp==='aloc'?'Clique no dia da pessoa pra alocar nesse evento · clique de novo pra tirar':P.mfp==='falta'?'Clique no dia de quem faltou (F vermelho) · clique de novo pra tirar':'Clique no dia da pessoa pra folgar ou tirar a folga'):P.mf==='vt'?'Clique no dia pra marcar ou tirar a visita técnica · depois escreva o local':P.mf?'Clique no dia pra marcar ou tirar a folga':'Clique no quadrinho vazio pra alocar · no colorido pra editar')+'</span></div>'+nav.semana;
   const ds=diasEntre(per.a,per.b), t=hoje(), ps=pessoas(g);
   const folgasP=folgasAtivas(g).filter(f=>!pes||alocKey(f)===pes), FM=new Map(); folgasP.forEach(f=>{ const k=alocKey(f); if(!k||f.membro) return; let m=FM.get(k); if(!m){ m=new Map(); FM.set(k,m); } alocDias(f).forEach(d=>m.set(d,f)); });
   if(g==='EQUIPE'&&P.vis==='pessoas'){ h+=pessoasMapaHTML(per,pes);
@@ -3455,6 +3456,23 @@ function membroAlocToggle(pid,mb,d){
   const viz=alocsAtivas('EQUIPE').find(x=>x.membro&&x.pessoaId===pid&&chaveNome(x.membro)===chaveNome(mb)&&x.eventoId===ev&&(x.ate===addIso(d,-1)||x.de===addIso(d,1)));
   if(viz){ if(viz.ate===addIso(d,-1)) setCampo(viz.id,{ate:d}); else setCampo(viz.id,{de:d}); return; }
   criarAloc('EQUIPE',{pessoaId:pid,nome:normName(p.nome),membro:mb,eventoId:ev,fase:fase,de:d,ate:d});
+}
+/* remover: tira o que a pessoa tem no dia (falta, folga ou alocação). Se é a equipe toda, a equipe continua e sai só essa pessoa */
+function membroRemover(pid,mb,d){
+  const p=pessoa(pid); if(!p) return;
+  const fx=faltaMembroDias(pid,mb).get(d); if(fx){ tirarDia(fx,d); return; }
+  const fo=folgaMembroDias(pid,mb).get(d); if(fo){ tirarDia(fo,d); return; }
+  const ind=alocMembroDia(p,mb,d); if(ind){ tirarDia(ind,d); return; }
+  const k='p:'+pid, outros=membrosDe(p).filter(m=>chaveNome(m)!==chaveNome(mb));
+  const ft=folgaDias(k).get(d);
+  if(ft){ tirarDia(ft,d); outros.forEach(m=>{ if(faltaMembroDias(pid,m).has(d)||folgaMembroDias(pid,m).has(d)) return; criarAloc(ft.grupo,{folga:true,pessoaId:pid,nome:normName(p.nome),membro:m,de:d,ate:d,obs:ft.obs}); }); return; }
+  const al=(((IX.aloc&&IX.aloc.get(k))||new Map()).get(d)||[]).slice();
+  if(!al.length){ toast(mb+' não tem nada marcado nesse dia.'); return; }
+  al.forEach(a=>{ tirarDia(a,d);
+    outros.forEach(m=>{ if(faltaMembroDias(pid,m).has(d)||folgaMembroDias(pid,m).has(d)||alocMembroDia(p,m,d)) return;
+      const viz=alocsAtivas('EQUIPE').find(x=>x.membro&&x.pessoaId===pid&&chaveNome(x.membro)===chaveNome(m)&&x.eventoId===a.eventoId&&x.fase===a.fase&&(x.ate===addIso(d,-1)||x.de===addIso(d,1)));
+      if(viz){ if(viz.ate===addIso(d,-1)) setCampo(viz.id,{ate:d}); else setCampo(viz.id,{de:d}); return; }
+      criarAloc('EQUIPE',{pessoaId:pid,nome:normName(p.nome),membro:m,eventoId:a.eventoId,fase:a.fase,hora:a.hora,funcao:a.funcao,obs:a.obs,de:d,ate:d}); }); });
 }
 function membroFaltaToggle(pid,mb,d){
   const p=pessoa(pid); if(!p) return; const f=faltaMembroDias(pid,mb).get(d);
