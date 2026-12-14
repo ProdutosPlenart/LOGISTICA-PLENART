@@ -570,6 +570,9 @@ body.pv-open,body.login-open,body.p-open{overflow:hidden}
 
 /* ===== operacional: escala da equipe interna ===== */
 .fq.opq td.d{width:44px;min-width:44px;height:44px}
+.fq.opq.m-semana td.d{width:120px;min-width:120px}
+.fq.opq.m-dia td.d{width:260px;min-width:260px}
+.fq.opq.m-semana .opc,.fq.opq.m-dia .opc{font-size:11.5px;letter-spacing:.05em}
 .fq.opq thead th.tt{width:44px;min-width:44px}
 .fq.opq td.tot{width:44px;min-width:44px;text-align:center;font:700 12px/1 var(--cond);font-variant-numeric:tabular-nums;color:var(--muted)}
 .fq.opq td.tot.on{color:var(--ink)}
@@ -1058,7 +1061,7 @@ const loaded={eventos:false,ambientes:false,recursos:false,logistica:false};
 const LSK={ui:'plenart.logistica.ui',itens:'plenart.logistica.itens',dem:'plenart.logistica.demandas',bk:'plenart.logistica.backupEm',tema:'plenart.ui.tema'};
 function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
-const UI0={view:'eventos',evf:'proximos',q:'',cal:{mes:''},car:{modo:'dia',dia:'',vista:'car',ev:'',onde:''},sai:{modo:'dia',dia:'',ev:'',tipos:{CAMINHAO:true,CARRO:true,EQUIP:true}},fro:{ini:'',prev:true,cad:false},prod:{modo:'semana',dia:'',ev:'',cad:false},eqp:{modo:'semana',dia:'',ev:'',cad:false},op:{mes:'',pincel:'T',grp:'EXT',cad:false}};
+const UI0={view:'eventos',evf:'proximos',q:'',cal:{mes:''},car:{modo:'dia',dia:'',vista:'car',ev:'',onde:''},sai:{modo:'dia',dia:'',ev:'',tipos:{CAMINHAO:true,CARRO:true,EQUIP:true}},fro:{ini:'',prev:true,cad:false},prod:{modo:'semana',dia:'',ev:'',cad:false},eqp:{modo:'semana',dia:'',ev:'',cad:false},op:{modo:'mes',dia:'',pincel:'T',grp:'EXT',cad:false}};
 const UI=(()=>{ const s=lsGet(LSK.ui)||{}, o=jclone(UI0);
   ['evf'].forEach(k=>{ if(typeof s[k]==='string') o[k]=s[k]; });
   if(isObj(s.car)){ o.car.necFechado=!!s.car.nf; if(s.car.modo==='semana'||s.car.modo==='mes') o.car.modo=s.car.modo; o.car.vista=['car','des','quadro'].indexOf(s.car.vista)>=0?s.car.vista:(s.car.quadro?'quadro':'car'); }
@@ -1070,10 +1073,10 @@ const UI=(()=>{ const s=lsGet(LSK.ui)||{}, o=jclone(UI0);
   if(isObj(s.cal)&&(Array.isArray(s.cal.fase)||typeof s.cal.fase==='string')) o.cal.fase=s.cal.fase;
   if(isObj(s.cal)&&s.cal.vis==='mapa') o.cal.vis='mapa';
   if(isObj(s.rel)) o.rel=s.rel;
-  if(isObj(s.op)){ if(s.op.grp==='INT') o.op.grp='INT'; o.op.cad=!!s.op.cad; }
+  if(isObj(s.op)){ if(s.op.grp==='INT') o.op.grp='INT'; o.op.cad=!!s.op.cad; if(['dia','semana','mes'].indexOf(s.op.modo)>=0) o.op.modo=s.op.modo; }
   return o; })();
-function saveUI(){ lsSet(LSK.ui,{evf:UI.evf,car:{modo:UI.car.modo,vista:UI.car.vista,nf:!!UI.car.necFechado},sai:{modo:UI.sai.modo,tipos:UI.sai.tipos},fro:{prev:UI.fro.prev,cad:UI.fro.cad},prod:{modo:UI.prod.modo,cad:UI.prod.cad},eqp:{modo:UI.eqp.modo,cad:UI.eqp.cad,vis:UI.eqp.vis==='pessoas'?'pessoas':'equipe'},cal:{f:UI.cal.f||{},fase:calFase(),vis:UI.cal.vis==='mapa'?'mapa':'cal'},rel:isObj(UI.rel)?UI.rel:{},op:{grp:UI.op.grp==='INT'?'INT':'EXT',cad:!!UI.op.cad}}); }
-const uiP=k=>({car:UI.car,sai:UI.sai,prod:UI.prod,eqp:UI.eqp})[k]||UI.car;
+function saveUI(){ lsSet(LSK.ui,{evf:UI.evf,car:{modo:UI.car.modo,vista:UI.car.vista,nf:!!UI.car.necFechado},sai:{modo:UI.sai.modo,tipos:UI.sai.tipos},fro:{prev:UI.fro.prev,cad:UI.fro.cad},prod:{modo:UI.prod.modo,cad:UI.prod.cad},eqp:{modo:UI.eqp.modo,cad:UI.eqp.cad,vis:UI.eqp.vis==='pessoas'?'pessoas':'equipe'},cal:{f:UI.cal.f||{},fase:calFase(),vis:UI.cal.vis==='mapa'?'mapa':'cal'},rel:isObj(UI.rel)?UI.rel:{},op:{grp:UI.op.grp==='INT'?'INT':'EXT',cad:!!UI.op.cad,modo:UI.op.modo}}); }
+const uiP=k=>({car:UI.car,sai:UI.sai,prod:UI.prod,eqp:UI.eqp,op:UI.op})[k]||UI.car;
 let view='eventos', currentEv=null;
 const VIEWS=['eventos','calendario','carregamentos','saidas','producao','equipes','frota','relatorio','operacional'];
 
@@ -2154,7 +2157,6 @@ function frotaCadHTML(){
 function opTodos(){ const docs=itens.filter(x=>x.tipo==='OPER'); const out=OP_PADRAO.map((p,i)=>docs.find(x=>x.id==='op-'+p.k)||{id:'op-'+p.k,tipo:'OPER',grupo:'EXT',nome:p.nome,cargo:p.cargo,ordem:i+1,dias:{},virtual:true}); docs.forEach(d=>{ if(!out.some(o=>o.id===d.id)) out.push(d); }); return out; }
 function opPessoas(g){ return opTodos().filter(p=>!p.removido&&(!g||(p.grupo==='INT'?'INT':'EXT')===g)).sort((a,b)=>num(a.ordem)-num(b.ordem)||String(a.nome).localeCompare(String(b.nome))); }
 function opGrp(){ return UI.op.grp==='INT'?'INT':'EXT'; }
-function opMes(){ const m=UI.op&&UI.op.mes; return /^\d{4}-\d{2}$/.test(m||'')?m:hoje().slice(0,7); }
 function opSalva(p,patch,ms){ if(readOnly||!p) return null; const o=normItem(Object.assign({},p,patch,{atualizadoEm:nowIso(),atualizadoPor:meNome()||p.atualizadoPor||''},p.virtual?{criadoEm:nowIso(),criadoPor:meNome()}:{})); upsertLocal(o); agendar(o.id,ms==null?500:ms); return o; }
 function opSet(pid,k,cod){ if(readOnly) return; const p=opTodos().find(x=>x.id===pid); if(!p||!ISO_RE.test(k)) return; const dias=Object.assign({},p.dias||{}); if(cod&&OP_COD.indexOf(cod)>=0) dias[k]=cod; else delete dias[k]; if((p.dias||{})[k]===dias[k]) return; opSalva(p,{dias:dias}); }
 function opAdd(){ if(readOnly) return; const g=opGrp(), o=opSalva({id:newId(),tipo:'OPER',grupo:g,nome:'',cargo:'',ordem:opTodos().reduce((m,x)=>Math.max(m,num(x.ordem)),0)+1,dias:{}},{criadoEm:nowIso(),criadoPor:meNome()},0); if(o) FOCO={id:o.id,sel:'[data-opf="nome"]'}; render(); }
@@ -2167,19 +2169,20 @@ function opSegs(){ const g=opGrp(), cad=!!UI.op.cad;
     +'<div class="seg" role="group" aria-label="Escala ou cadastro"><button type="button" data-opcad="0" class="'+(cad?'':'on')+'" aria-pressed="'+!cad+'">Escala</button><button type="button" data-opcad="1" class="'+(cad?'on':'')+'" aria-pressed="'+cad+'">Cadastro</button></div>'; }
 function operacionalHTML(){
   if(UI.op.cad) return opCadHTML();
-  const g=opGrp(), M=opMes(), Y=+M.slice(0,4), Mo=+M.slice(5,7), n=new Date(Y,Mo,0).getDate(), t=hoje(), ro=readOnly, pin=UI.op.pincel||'T';
-  const ds=Array.from({length:n},(_,i)=>M+'-'+pad2(i+1)), P=opPessoas(g);
-  let h='<div class="toolbar">'+opSegs()+'<div class="pnav"><button type="button" class="btn" data-opm="-1" aria-label="Mês anterior">◀</button><span class="plbl">'+MESES_L[Mo-1]+' '+Y+'</span><button type="button" class="btn" data-opm="1" aria-label="Próximo mês">▶</button><button type="button" class="btn sm" data-opm="0">Hoje</button></div>';
+  const g=opGrp(), per=periodo(UI.op), md=per.modo, t=hoje(), ro=readOnly, pin=UI.op.pincel||'T';
+  const ds=diasEntre(per.a,per.b), P=opPessoas(g);
+  let h='<div class="toolbar">'+opSegs()+'<div class="pnav"><button type="button" class="btn" data-pn="op" data-d="-1" aria-label="Anterior">◀</button><span class="plbl">'+esc(md==='mes'?mesTxt(per.a):md==='semana'?'SEMANA '+fmtDM(per.a)+' A '+fmtDM(per.b):fmtD(per.dia))+'</span><button type="button" class="btn" data-pn="op" data-d="1" aria-label="Próximo">▶</button><button type="button" class="btn sm" data-pn="op" data-d="0">Hoje</button><div class="seg" role="group" aria-label="Ver por">'+[['dia','Dia'],['semana','Semana'],['mes','Mês']].map(([k,l])=>'<button type="button" data-pm="op" data-v="'+k+'" class="'+(md===k?'on':'')+'" aria-pressed="'+(md===k)+'">'+l+'</button>').join('')+'</div></div>';
   if(!ro&&P.length) h+='<div class="seg oppin" role="group" aria-label="O que marcar"><span class="segl">Marcar</span>'+OP_COD.concat(['X']).map(c=>'<button type="button" data-oppin="'+c+'" class="'+(pin===c?'on op-'+c:'')+'" aria-pressed="'+(pin===c)+'">'+(c==='X'?'Apagar':OP_ST[c][0])+'</button>').join('')+'</div>';
   h+='<span class="spacer"></span>'+(P.length?'<button type="button" class="btn primary" data-opact="pdf">PDF da escala</button>':'')+'</div>';
   if(!P.length) return h+'<div class="emptymsg">Ninguém cadastrado no '+OP_GRP[g]+'.'+(ro?'':' Cadastre as pessoas em <button type="button" class="btn sm" data-opcad="1">Cadastro</button>')+'</div>';
   h+='<p class="hint">Escala do '+OP_GRP[g]+', sem evento.'+(ro?'':' Escolha o que marcar e clique no dia da pessoa — dá pra arrastar o mouse por vários dias. Clicar de novo com a mesma marcação apaga.')+'</p>';
-  h+='<div class="fwrap"><table class="fq opq"><thead><tr><th class="nm">'+(g==='INT'?'Interno':'Externo')+'</th>'+ds.map(k=>'<th class="'+[isWE(k)?'we':'',k===t?'today':''].join(' ')+'">'+pad2(+k.slice(8))+'<small>'+DIAS3[parseISO(k).getDay()]+'</small></th>').join('')+OP_COD.map(c=>'<th class="tt" title="'+OP_ST[c][0]+' NO MÊS">'+OP_ST[c][1]+'</th>').join('')+'</tr></thead><tbody>';
+  const tot=md!=='dia';
+  h+='<div class="fwrap"><table class="fq opq m-'+md+'"><thead><tr><th class="nm">'+(g==='INT'?'Interno':'Externo')+'</th>'+ds.map(k=>'<th class="'+[isWE(k)?'we':'',k===t?'today':''].join(' ')+'">'+(md==='mes'?pad2(+k.slice(8))+'<small>'+DIAS3[parseISO(k).getDay()]+'</small>':(md==='dia'?DIAS_L[parseISO(k).getDay()]:DIAS3[parseISO(k).getDay()])+'<small>'+fmtDM(k)+'</small>')+'</th>').join('')+(tot?OP_COD.map(c=>'<th class="tt" title="'+OP_ST[c][0]+(md==='mes'?' NO MÊS':' NA SEMANA')+'">'+OP_ST[c][1]+'</th>').join(''):'')+'</tr></thead><tbody>';
   P.forEach(p=>{ const D=p.dias||{}, cnt={T:0,S:0,F:0,A:0,V:0}; ds.forEach(k=>{ if(D[k]) cnt[D[k]]++; });
     h+='<tr><td class="nm"><b>'+esc(p.nome||'(SEM NOME)')+'</b><small>'+esc(p.cargo)+'</small></td>'+ds.map(k=>{ const c=D[k]||'';
-      return '<td class="d'+(isWE(k)?' we':'')+(k===t?' today':'')+'"><button type="button" class="opc'+(c?' op-'+c:'')+'" data-opc="'+esc(p.id)+'" data-k="'+k+'" title="'+esc((p.nome||'')+' · '+fmtD(k)+(c?' · '+OP_ST[c][0]:''))+'"'+(ro?' disabled':'')+'>'+opCelHTML(c)+'</button></td>'; }).join('')
-      +OP_COD.map(c=>'<td class="tot'+(cnt[c]?' on':'')+'">'+(cnt[c]||'–')+'</td>').join('')+'</tr>'; });
-  h+='</tbody><tfoot><tr><td class="nm">Trabalhando no dia</td>'+ds.map(k=>{ const q=P.filter(p=>(p.dias||{})[k]==='T').length; return '<td>'+(q||'')+'</td>'; }).join('')+'<td colspan="'+OP_COD.length+'"></td></tr></tfoot></table></div>';
+      return '<td class="d'+(isWE(k)?' we':'')+(k===t?' today':'')+'"><button type="button" class="opc'+(c?' op-'+c:'')+'" data-opc="'+esc(p.id)+'" data-k="'+k+'" title="'+esc((p.nome||'')+' · '+fmtD(k)+(c?' · '+OP_ST[c][0]:''))+'"'+(ro?' disabled':'')+'>'+(md==='mes'?opCelHTML(c):c?esc(OP_ST[c][0]):'')+'</button></td>'; }).join('')
+      +(tot?OP_COD.map(c=>'<td class="tot'+(cnt[c]?' on':'')+'">'+(cnt[c]||'–')+'</td>').join(''):'')+'</tr>'; });
+  h+='</tbody><tfoot><tr><td class="nm">Trabalhando'+(md==='dia'?'':' no dia')+'</td>'+ds.map(k=>{ const q=P.filter(p=>(p.dias||{})[k]==='T').length; return '<td>'+(q||'')+'</td>'; }).join('')+(tot?'<td colspan="'+OP_COD.length+'"></td>':'')+'</tr></tfoot></table></div>';
   h+='<div class="oplegend">'+OP_COD.map(c=>'<span><i class="opc op-'+c+'" style="min-height:0"></i>'+OP_ST[c][0]+'</span>').join('')+'</div>';
   return h;
 }
@@ -2202,19 +2205,19 @@ function opCadHTML(){
 /* PDF: escala do mês do interno ou externo */
 async function pdfOperacional(){
   let P; try{ P=await pdfNovo('landscape'); }catch(e){ toast('Não consegui carregar o gerador de PDF (internet?).',true); return; }
-  const g=opGrp(), M=opMes(), Y=+M.slice(0,4), Mo=+M.slice(5,7), n=new Date(Y,Mo,0).getDate(), ds=Array.from({length:n},(_,i)=>M+'-'+pad2(i+1)), ps=opPessoas(g);
+  const g=opGrp(), per=periodo(UI.op), md=per.modo, ds=diasEntre(per.a,per.b), n=ds.length, ps=opPessoas(g), tot=md!=='dia', nt=tot?OP_COD.length:0;
   const cor={T:C.ok,S:C.blue,F:C.muted,A:C.bad,V:C.orange}, sig={T:'T',S:'SA',F:'F',A:'A',V:'FE'};
-  pdfCab(P,'ESCALA · '+OP_GRP[g],MESES_L[Mo-1]+' '+Y,plural(ps.length,'PESSOA','PESSOAS'));
-  const wN=Math.floor((P.CW-44-5*8)/n*100)/100;
-  const cols=[{h:'PESSOA',w:44,b:true,fs:7}].concat(ds.map(d=>({h:d.slice(8)+'\n'+DIAS3[parseISO(d).getDay()].slice(0,1),w:wN,fs:6.4,b:true}))).concat([{h:'TRAB',w:8,b:true,fs:7},{h:'S.AV',w:8,fs:7},{h:'FOLGA',w:8,fs:7},{h:'ATEST',w:8,fs:7},{h:'FÉRIAS',w:8,fs:7}]);
+  pdfCab(P,'ESCALA · '+OP_GRP[g],perTxt(per),plural(ps.length,'PESSOA','PESSOAS'));
+  const wN=Math.floor((P.CW-44-nt*8)/n*100)/100, curto=md==='mes';
+  const cols=[{h:'PESSOA',w:44,b:true,fs:7}].concat(ds.map(d=>({h:curto?d.slice(8)+'\n'+DIAS3[parseISO(d).getDay()].slice(0,1):(md==='dia'?DIAS_L:DIAS3)[parseISO(d).getDay()]+'\n'+fmtDM(d),w:wN,fs:curto?6.4:8,b:true}))).concat(tot?[{h:'TRAB',w:8,b:true,fs:7},{h:'S.AV',w:8,fs:7},{h:'FOLGA',w:8,fs:7},{h:'ATEST',w:8,fs:7},{h:'FÉRIAS',w:8,fs:7}]:[]);
   const rows=ps.map(p=>{ const D=p.dias||{}, cnt={T:0,S:0,F:0,A:0,V:0}, c=[], cr=[C.ink];
-    ds.forEach(k=>{ const x=D[k]||''; if(x) cnt[x]++; c.push(x?sig[x]:''); cr.push(x?cor[x]:C.ink); });
-    return {c:[normName(p.nome)+(tr(p.cargo)?'\n'+normName(p.cargo):'')].concat(c).concat(OP_COD.map(x=>cnt[x]?String(cnt[x]):'-')),cor:cr,mark:C.navy}; });
-  rows.push({c:['TRABALHANDO NO DIA'].concat(ds.map(k=>{ const q=ps.filter(p=>(p.dias||{})[k]==='T').length; return q?String(q):''; })).concat(OP_COD.map(()=>'')),mark:C.line});
+    ds.forEach(k=>{ const x=D[k]||''; if(x) cnt[x]++; c.push(x?(curto?sig[x]:OP_ST[x][0]):''); cr.push(x?cor[x]:C.ink); });
+    return {c:[normName(p.nome)+(tr(p.cargo)?'\n'+normName(p.cargo):'')].concat(c).concat(tot?OP_COD.map(x=>cnt[x]?String(cnt[x]):'-'):[]),cor:cr,mark:C.navy}; });
+  rows.push({c:[md==='dia'?'TRABALHANDO':'TRABALHANDO NO DIA'].concat(ds.map(k=>{ const q=ps.filter(p=>(p.dias||{})[k]==='T').length; return q?String(q):''; })).concat(tot?OP_COD.map(()=>''):[]),mark:C.line});
   pdfTabela(P,cols,rows);
-  P.font('normal',7.4); P.tc(C.muted); P.T('T = TRABALHO · SA = SOBREAVISO · F = FOLGA · A = ATESTADO · FE = FÉRIAS',P.M,P.y+3);
-  pdfRodape(P,'ESCALA '+OP_GRP[g]+' · '+MESES_L[Mo-1]+' '+Y);
-  abrirPDF('ESCALA-'+(g==='INT'?'INTERNO':'EXTERNO')+'_'+M.replace('-','')+'.pdf',P.doc.output('arraybuffer'));
+  P.font('normal',7.4); P.tc(C.muted); if(curto) P.T('T = TRABALHO · SA = SOBREAVISO · F = FOLGA · A = ATESTADO · FE = FÉRIAS',P.M,P.y+3);
+  pdfRodape(P,'ESCALA '+OP_GRP[g]+' · '+perTxt(per));
+  abrirPDF(pdfNome('ESCALA-'+(g==='INT'?'INTERNO':'EXTERNO'),per),P.doc.output('arraybuffer'));
 }
 /* arrastar o mouse marcando vários dias */
 let OPDRAG=null, OPSKIP=false;
@@ -2497,7 +2500,6 @@ function programarPrevisto(kind,evId,id){
 function goPeriodo(key,delta){ const P=uiP(key); const per=periodo(P); if(delta===0) P.dia=hoje(); else if(per.modo==='mes'){ const d=parseISO(per.a); P.dia=iso(new Date(d.getFullYear(),d.getMonth()+delta,1)); } else P.dia=addIso(per.dia,delta*(per.modo==='semana'?7:1)); render(); }
 function onMainClick(e){
   const t=e.target;
-  const opm=t.closest('[data-opm]'); if(opm){ const d=+opm.dataset.opm; if(!d) UI.op.mes=hoje().slice(0,7); else { const M=opMes(); UI.op.mes=iso(new Date(+M.slice(0,4),+M.slice(5,7)-1+d,1)).slice(0,7); } render(); return; }
   const opg=t.closest('[data-opg]'); if(opg){ UI.op.grp=opg.dataset.opg==='INT'?'INT':'EXT'; OPDEL=null; saveUI(); render(); return; }
   const opcd=t.closest('[data-opcad]'); if(opcd){ UI.op.cad=opcd.dataset.opcad==='1'; OPDEL=null; saveUI(); render(); return; }
   const opa=t.closest('[data-opact]'); if(opa){ const a=opa.dataset.opact, id=opa.dataset.opid;
