@@ -579,12 +579,14 @@ body.pv-open,body.login-open,body.p-open{overflow:hidden}
 .opc:hover{background:var(--blue-soft)}
 .opc[disabled]{cursor:default}
 .opc.op-T{background:var(--ok-soft);color:var(--ok);box-shadow:inset 3px 0 0 var(--ok)}
+.opc.op-S{background:var(--blue-soft);color:var(--blue);box-shadow:inset 3px 0 0 var(--blue)}
 .opc.op-F{background:repeating-linear-gradient(135deg,var(--surface-2) 0 4px,var(--surface) 4px 8px);color:var(--muted);box-shadow:inset 3px 0 0 var(--muted)}
 .opc.op-A{background:var(--danger-soft);color:var(--danger);box-shadow:inset 3px 0 0 var(--danger)}
 .opc.op-V{background:var(--orange-soft);color:var(--orange);box-shadow:inset 3px 0 0 var(--orange)}
 .seg.oppin .segl{align-self:center;padding:0 8px 0 4px;font:700 10.5px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .seg.oppin button{padding:8px 10px 7px;flex:0 0 auto}
 .seg.oppin button.on.op-T{background:var(--ok);color:var(--on-accent)}
+.seg.oppin button.on.op-S{background:var(--blue);color:var(--on-accent)}
 .seg.oppin button.on.op-F{background:var(--muted);color:var(--surface)}
 .seg.oppin button.on.op-A{background:var(--danger);color:var(--on-accent)}
 .seg.oppin button.on.op-V{background:var(--orange);color:var(--on-accent)}
@@ -1189,9 +1191,9 @@ function stNext(it,dir){ const f=FLUXO[it.sentido==='TRAZ'?'TRAZ':'LEVA']; const
 const stCls=s=>'s-'+String(s||'').replace(/\s+/g,'-');
 /* OPERACIONAL: escala da equipe interna (sem evento) — um documento OPER por pessoa, dias = {AAAA-MM-DD: T|F|A|V} */
 const OP_PADRAO=[{k:'anderson',nome:'ANDERSON',cargo:'GERENTE EXTERNO'},{k:'rodrigo',nome:'RODRIGO',cargo:'CONSULTOR DE PRODUÇÃO'},{k:'fabiano',nome:'FABIANO',cargo:'CONSULTOR DE ESTOQUE'},{k:'rafael',nome:'RAFAEL',cargo:'CONSULTOR DE LOGÍSTICA'}];
-const OP_COD=['T','F','A','V'];
+const OP_COD=['T','S','F','A','V'];
 const OP_GRP={INT:'OPERACIONAL INTERNO',EXT:'OPERACIONAL EXTERNO'};
-const OP_ST={T:['TRABALHO','TRAB'],F:['FOLGA','FOLGA'],A:['ATESTADO','ATEST'],V:['FÉRIAS','FÉRIAS']};
+const OP_ST={T:['TRABALHO','TRAB'],F:['FOLGA','FOLGA'],A:['ATESTADO','ATEST'],V:['FÉRIAS','FÉRIAS'],S:['SOBREAVISO','S.AVISO']};
 function normItem(o){
   const x=Object.assign({},o);
   x.tipo=['VIAGEM','EQUIP','CARRO','VEICULO','EVENTO','PESSOA','ALOC','OPER'].indexOf(x.tipo)>=0?x.tipo:'VIAGEM';
@@ -2173,11 +2175,11 @@ function operacionalHTML(){
   if(!P.length) return h+'<div class="emptymsg">Ninguém cadastrado no '+OP_GRP[g]+'.'+(ro?'':' Cadastre as pessoas em <button type="button" class="btn sm" data-opcad="1">Cadastro</button>')+'</div>';
   h+='<p class="hint">Escala do '+OP_GRP[g]+', sem evento.'+(ro?'':' Escolha o que marcar e clique no dia da pessoa — dá pra arrastar o mouse por vários dias. Clicar de novo com a mesma marcação apaga.')+'</p>';
   h+='<div class="fwrap"><table class="fq opq"><thead><tr><th class="nm">'+(g==='INT'?'Interno':'Externo')+'</th>'+ds.map(k=>'<th class="'+[isWE(k)?'we':'',k===t?'today':''].join(' ')+'">'+pad2(+k.slice(8))+'<small>'+DIAS3[parseISO(k).getDay()]+'</small></th>').join('')+OP_COD.map(c=>'<th class="tt" title="'+OP_ST[c][0]+' NO MÊS">'+OP_ST[c][1]+'</th>').join('')+'</tr></thead><tbody>';
-  P.forEach(p=>{ const D=p.dias||{}, cnt={T:0,F:0,A:0,V:0}; ds.forEach(k=>{ if(D[k]) cnt[D[k]]++; });
+  P.forEach(p=>{ const D=p.dias||{}, cnt={T:0,S:0,F:0,A:0,V:0}; ds.forEach(k=>{ if(D[k]) cnt[D[k]]++; });
     h+='<tr><td class="nm"><b>'+esc(p.nome||'(SEM NOME)')+'</b><small>'+esc(p.cargo)+'</small></td>'+ds.map(k=>{ const c=D[k]||'';
       return '<td class="d'+(isWE(k)?' we':'')+(k===t?' today':'')+'"><button type="button" class="opc'+(c?' op-'+c:'')+'" data-opc="'+esc(p.id)+'" data-k="'+k+'" title="'+esc((p.nome||'')+' · '+fmtD(k)+(c?' · '+OP_ST[c][0]:''))+'"'+(ro?' disabled':'')+'>'+opCelHTML(c)+'</button></td>'; }).join('')
       +OP_COD.map(c=>'<td class="tot'+(cnt[c]?' on':'')+'">'+(cnt[c]||'–')+'</td>').join('')+'</tr>'; });
-  h+='</tbody><tfoot><tr><td class="nm">Trabalhando no dia</td>'+ds.map(k=>{ const q=P.filter(p=>(p.dias||{})[k]==='T').length; return '<td>'+(q||'')+'</td>'; }).join('')+'<td colspan="4"></td></tr></tfoot></table></div>';
+  h+='</tbody><tfoot><tr><td class="nm">Trabalhando no dia</td>'+ds.map(k=>{ const q=P.filter(p=>(p.dias||{})[k]==='T').length; return '<td>'+(q||'')+'</td>'; }).join('')+'<td colspan="'+OP_COD.length+'"></td></tr></tfoot></table></div>';
   h+='<div class="oplegend">'+OP_COD.map(c=>'<span><i class="opc op-'+c+'" style="min-height:0"></i>'+OP_ST[c][0]+'</span>').join('')+'</div>';
   return h;
 }
@@ -2201,16 +2203,16 @@ function opCadHTML(){
 async function pdfOperacional(){
   let P; try{ P=await pdfNovo('landscape'); }catch(e){ toast('Não consegui carregar o gerador de PDF (internet?).',true); return; }
   const g=opGrp(), M=opMes(), Y=+M.slice(0,4), Mo=+M.slice(5,7), n=new Date(Y,Mo,0).getDate(), ds=Array.from({length:n},(_,i)=>M+'-'+pad2(i+1)), ps=opPessoas(g);
-  const cor={T:C.ok,F:C.muted,A:C.bad,V:C.orange}, sig={T:'T',F:'F',A:'A',V:'FE'};
+  const cor={T:C.ok,S:C.blue,F:C.muted,A:C.bad,V:C.orange}, sig={T:'T',S:'SA',F:'F',A:'A',V:'FE'};
   pdfCab(P,'ESCALA · '+OP_GRP[g],MESES_L[Mo-1]+' '+Y,plural(ps.length,'PESSOA','PESSOAS'));
-  const wN=Math.floor((P.CW-44-4*8)/n*100)/100;
-  const cols=[{h:'PESSOA',w:44,b:true,fs:7}].concat(ds.map(d=>({h:d.slice(8)+'\n'+DIAS3[parseISO(d).getDay()].slice(0,1),w:wN,fs:6.4,b:true}))).concat([{h:'TRAB',w:8,b:true,fs:7},{h:'FOLGA',w:8,fs:7},{h:'ATEST',w:8,fs:7},{h:'FÉRIAS',w:8,fs:7}]);
-  const rows=ps.map(p=>{ const D=p.dias||{}, cnt={T:0,F:0,A:0,V:0}, c=[], cr=[C.ink];
+  const wN=Math.floor((P.CW-44-5*8)/n*100)/100;
+  const cols=[{h:'PESSOA',w:44,b:true,fs:7}].concat(ds.map(d=>({h:d.slice(8)+'\n'+DIAS3[parseISO(d).getDay()].slice(0,1),w:wN,fs:6.4,b:true}))).concat([{h:'TRAB',w:8,b:true,fs:7},{h:'S.AV',w:8,fs:7},{h:'FOLGA',w:8,fs:7},{h:'ATEST',w:8,fs:7},{h:'FÉRIAS',w:8,fs:7}]);
+  const rows=ps.map(p=>{ const D=p.dias||{}, cnt={T:0,S:0,F:0,A:0,V:0}, c=[], cr=[C.ink];
     ds.forEach(k=>{ const x=D[k]||''; if(x) cnt[x]++; c.push(x?sig[x]:''); cr.push(x?cor[x]:C.ink); });
     return {c:[normName(p.nome)+(tr(p.cargo)?'\n'+normName(p.cargo):'')].concat(c).concat(OP_COD.map(x=>cnt[x]?String(cnt[x]):'-')),cor:cr,mark:C.navy}; });
-  rows.push({c:['TRABALHANDO NO DIA'].concat(ds.map(k=>{ const q=ps.filter(p=>(p.dias||{})[k]==='T').length; return q?String(q):''; })).concat(['','','','']),mark:C.line});
+  rows.push({c:['TRABALHANDO NO DIA'].concat(ds.map(k=>{ const q=ps.filter(p=>(p.dias||{})[k]==='T').length; return q?String(q):''; })).concat(OP_COD.map(()=>'')),mark:C.line});
   pdfTabela(P,cols,rows);
-  P.font('normal',7.4); P.tc(C.muted); P.T('T = TRABALHO · F = FOLGA · A = ATESTADO · FE = FÉRIAS',P.M,P.y+3);
+  P.font('normal',7.4); P.tc(C.muted); P.T('T = TRABALHO · SA = SOBREAVISO · F = FOLGA · A = ATESTADO · FE = FÉRIAS',P.M,P.y+3);
   pdfRodape(P,'ESCALA '+OP_GRP[g]+' · '+MESES_L[Mo-1]+' '+Y);
   abrirPDF('ESCALA-'+(g==='INT'?'INTERNO':'EXTERNO')+'_'+M.replace('-','')+'.pdf',P.doc.output('arraybuffer'));
 }
