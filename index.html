@@ -568,6 +568,30 @@ body.pv-open,body.login-open,body.p-open{overflow:hidden}
 .dgrp.vazio .dh{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
 .dgrp.vazio .dh span{opacity:1}
 
+/* ===== operacional: escala da equipe interna ===== */
+.fq.opq td.d{width:44px;min-width:44px;height:44px}
+.fq.opq thead th.tt{width:44px;min-width:44px}
+.fq.opq td.tot{width:44px;min-width:44px;text-align:center;font:700 12px/1 var(--cond);font-variant-numeric:tabular-nums;color:var(--muted)}
+.fq.opq td.tot.on{color:var(--ink)}
+.fq.opq tfoot td{background:var(--surface-2);font:700 11px/1 var(--cond);text-align:center;padding:6px 0;color:var(--muted);font-variant-numeric:tabular-nums}
+.fq.opq tfoot td.nm{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase}
+.opc{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:42px;border:0;background:transparent;font:700 9.5px/1 var(--cond);letter-spacing:.03em;color:var(--faint);cursor:pointer;user-select:none;padding:0}
+.opc:hover{background:var(--blue-soft)}
+.opc[disabled]{cursor:default}
+.opc.op-T{background:var(--ok-soft);color:var(--ok);box-shadow:inset 3px 0 0 var(--ok)}
+.opc.op-F{background:repeating-linear-gradient(135deg,var(--surface-2) 0 4px,var(--surface) 4px 8px);color:var(--muted);box-shadow:inset 3px 0 0 var(--muted)}
+.opc.op-A{background:var(--danger-soft);color:var(--danger);box-shadow:inset 3px 0 0 var(--danger)}
+.opc.op-V{background:var(--orange-soft);color:var(--orange);box-shadow:inset 3px 0 0 var(--orange)}
+.seg.oppin .segl{align-self:center;padding:0 8px 0 4px;font:700 10.5px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.seg.oppin button{padding:8px 10px 7px;flex:0 0 auto}
+.seg.oppin button.on.op-T{background:var(--ok);color:var(--on-accent)}
+.seg.oppin button.on.op-F{background:var(--muted);color:var(--surface)}
+.seg.oppin button.on.op-A{background:var(--danger);color:var(--on-accent)}
+.seg.oppin button.on.op-V{background:var(--orange);color:var(--on-accent)}
+.seg.oppin button.on.op-X{background:var(--ink);color:var(--surface)}
+.oplegend{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 0;font:600 11px/1 var(--cond);letter-spacing:.05em;color:var(--muted);text-transform:uppercase}
+.oplegend span{display:inline-flex;align-items:center;gap:5px}
+.oplegend i{display:inline-block;width:14px;height:14px}
 /* ===== frota: cadastro ===== */
 .box.fr-CAMINHAO{border-left-color:var(--orange)} .box.fr-EQUIP{border-left-color:var(--warn)} .box.fr-CARRO{border-left-color:var(--blue)}
 .frhint{margin:-4px 0 2px}
@@ -892,6 +916,7 @@ body.pv-open,body.login-open,body.p-open{overflow:hidden}
       <button class="tab" type="button" data-view="equipes" role="tab">Equipes</button>
       <button class="tab" type="button" data-view="frota" role="tab">Frota</button>
       <button class="tab" type="button" data-view="relatorio" role="tab">Relatório</button>
+      <button class="tab" type="button" data-view="operacional" role="tab">Operacional</button>
     </nav>
     <div class="actions">
       <button class="btn primary" id="btnNovo" type="button">+ Programar</button>
@@ -1023,7 +1048,7 @@ const loaded={eventos:false,ambientes:false,recursos:false,logistica:false};
 const LSK={ui:'plenart.logistica.ui',itens:'plenart.logistica.itens',dem:'plenart.logistica.demandas',bk:'plenart.logistica.backupEm',tema:'plenart.ui.tema'};
 function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
-const UI0={view:'eventos',evf:'proximos',q:'',cal:{mes:''},car:{modo:'dia',dia:'',vista:'car',ev:'',onde:''},sai:{modo:'dia',dia:'',ev:'',tipos:{CAMINHAO:true,CARRO:true,EQUIP:true}},fro:{ini:'',prev:true,cad:false},prod:{modo:'semana',dia:'',ev:'',cad:false},eqp:{modo:'semana',dia:'',ev:'',cad:false}};
+const UI0={view:'eventos',evf:'proximos',q:'',cal:{mes:''},car:{modo:'dia',dia:'',vista:'car',ev:'',onde:''},sai:{modo:'dia',dia:'',ev:'',tipos:{CAMINHAO:true,CARRO:true,EQUIP:true}},fro:{ini:'',prev:true,cad:false},prod:{modo:'semana',dia:'',ev:'',cad:false},eqp:{modo:'semana',dia:'',ev:'',cad:false},op:{mes:'',pincel:'T'}};
 const UI=(()=>{ const s=lsGet(LSK.ui)||{}, o=jclone(UI0);
   ['evf'].forEach(k=>{ if(typeof s[k]==='string') o[k]=s[k]; });
   if(isObj(s.car)){ o.car.necFechado=!!s.car.nf; if(s.car.modo==='semana'||s.car.modo==='mes') o.car.modo=s.car.modo; o.car.vista=['car','des','quadro'].indexOf(s.car.vista)>=0?s.car.vista:(s.car.quadro?'quadro':'car'); }
@@ -1039,7 +1064,7 @@ const UI=(()=>{ const s=lsGet(LSK.ui)||{}, o=jclone(UI0);
 function saveUI(){ lsSet(LSK.ui,{evf:UI.evf,car:{modo:UI.car.modo,vista:UI.car.vista,nf:!!UI.car.necFechado},sai:{modo:UI.sai.modo,tipos:UI.sai.tipos},fro:{prev:UI.fro.prev,cad:UI.fro.cad},prod:{modo:UI.prod.modo,cad:UI.prod.cad},eqp:{modo:UI.eqp.modo,cad:UI.eqp.cad,vis:UI.eqp.vis==='pessoas'?'pessoas':'equipe'},cal:{f:UI.cal.f||{},fase:calFase(),vis:UI.cal.vis==='mapa'?'mapa':'cal'},rel:isObj(UI.rel)?UI.rel:{}}); }
 const uiP=k=>({car:UI.car,sai:UI.sai,prod:UI.prod,eqp:UI.eqp})[k]||UI.car;
 let view='eventos', currentEv=null;
-const VIEWS=['eventos','calendario','carregamentos','saidas','producao','equipes','frota','relatorio'];
+const VIEWS=['eventos','calendario','carregamentos','saidas','producao','equipes','frota','relatorio','operacional'];
 
 /* ===== juntar o que eu mudei com o que está no banco (várias pessoas ao mesmo tempo) ===== */
 function stab(o){ if(Array.isArray(o)) return '['+o.map(stab).join(',')+']'; if(o&&typeof o==='object') return '{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stab(o[k])).join(',')+'}'; return JSON.stringify(o===undefined?null:o); }
@@ -1153,9 +1178,13 @@ function stList(it){ return it.tipo==='VIAGEM'?FLUXO[it.sentido==='TRAZ'?'TRAZ':
 const cancelado=it=>it.status==='CANCELADO'||it.status==='CANCELADA';
 function stNext(it,dir){ const f=FLUXO[it.sentido==='TRAZ'?'TRAZ':'LEVA']; const i=f.indexOf(it.status); if(i<0) return dir>0?f[0]:''; const j=i+dir; return j>=0&&j<f.length?f[j]:''; }
 const stCls=s=>'s-'+String(s||'').replace(/\s+/g,'-');
+/* OPERACIONAL: escala da equipe interna (sem evento) — um documento OPER por pessoa, dias = {AAAA-MM-DD: T|F|A|V} */
+const OP_PADRAO=[{k:'anderson',nome:'ANDERSON',cargo:'GERENTE EXTERNO'},{k:'rodrigo',nome:'RODRIGO',cargo:'CONSULTOR DE PRODUÇÃO'},{k:'fabiano',nome:'FABIANO',cargo:'CONSULTOR DE ESTOQUE'},{k:'rafael',nome:'RAFAEL',cargo:'CONSULTOR DE LOGÍSTICA'}];
+const OP_COD=['T','F','A','V'];
+const OP_ST={T:['TRABALHO','TRAB'],F:['FOLGA','FOLGA'],A:['ATESTADO','ATEST'],V:['FÉRIAS','FÉRIAS']};
 function normItem(o){
   const x=Object.assign({},o);
-  x.tipo=['VIAGEM','EQUIP','CARRO','VEICULO','EVENTO','PESSOA','ALOC'].indexOf(x.tipo)>=0?x.tipo:'VIAGEM';
+  x.tipo=['VIAGEM','EQUIP','CARRO','VEICULO','EVENTO','PESSOA','ALOC','OPER'].indexOf(x.tipo)>=0?x.tipo:'VIAGEM';
   const s=k=>{ x[k]=x[k]==null?'':String(x[k]); };
   if(x.tipo==='EVENTO'){ ['nome','local','monInicio','monFim','evInicio','evFim','desInicio','desFim','contato','obs','demId'].forEach(s); ['monInicio','monFim','evInicio','evFim','desInicio','desFim'].forEach(k=>{ if(x[k]&&!ISO_RE.test(x[k])) x[k]=''; }); x.concluido=!!x.concluido;
     /* períodos extras (evento em 2 finais de semana ou mais): janelas.mont/ev/desm = [{a,b}] */
@@ -1165,6 +1194,7 @@ function normItem(o){
     delete x.link; return x; }
   if(x.tipo==='VEICULO'){ ['nome','placa','modelo','motorista','dono','donoNome','demId','obs','sub'].forEach(s); if(x.sub!=='CARRETA'&&x.sub!=='CAVALO') x.sub=''; x.cat=FR_CAT.indexOf(x.cat)>=0?x.cat:'CAMINHAO'; x.caminhao=x.cat==='EQUIP'&&!!x.caminhao; if(['NOSSO','AGREGADO','TERCEIRO'].indexOf(x.dono)<0) x.dono='NOSSO'; x.ordem=num(x.ordem); delete x.link; return x; }
   if(x.tipo==='PESSOA'){ ['grupo','nome','lider','integrantes','contato','vinculo','empresa','obs'].forEach(s); if(x.grupo!=='PROD') x.grupo='EQUIPE'; if(x.vinculo!=='TERCEIRO') x.vinculo='NOSSO'; x.ordem=num(x.ordem); delete x.link; return x; }
+  if(x.tipo==='OPER'){ ['nome','cargo'].forEach(s); x.ordem=num(x.ordem); const D=isObj(x.dias)?x.dias:{}, nd={}; Object.keys(D).forEach(k=>{ if(ISO_RE.test(k)&&OP_COD.indexOf(D[k])>=0) nd[k]=D[k]; }); x.dias=nd; delete x.virtual; delete x.link; return x; }
   if(x.tipo==='ALOC'){ const fg=x.folga===true||x.folga==='true'; ['grupo','pessoaId','nome','empresa','eventoId','fase','de','ate','hora','funcao','obs','membro'].forEach(s); x.folga=fg; x.falta=fg&&!!x.membro&&(x.falta===true||x.falta==='true'); if(fg){ x.eventoId=''; x.fase=''; x.hora=''; } if(x.grupo!=='PROD') x.grupo='EQUIPE'; if(['mont','ev','desm','vt'].indexOf(x.fase)<0) x.fase=''; if(x.fase==='vt') x.eventoId=''; ['de','ate'].forEach(k=>{ if(x[k]&&!ISO_RE.test(x[k])) x[k]=''; }); delete x.link; return x; }
   ['eventoId','obs','motorista','veiculoId','status'].forEach(s);
   if(x.tipo==='VIAGEM'){ x.sentido=x.sentido==='TRAZ'?'TRAZ':'LEVA';
@@ -1565,6 +1595,7 @@ function viewHTML(){
   if(view==='producao') return escalaHTML('PROD');
   if(view==='equipes') return escalaHTML('EQUIPE');
   if(view==='relatorio') return relatorioHTML();
+  if(view==='operacional') return operacionalHTML();
   return '';
 }
 function setView(v,evId){
@@ -2106,6 +2137,37 @@ function frotaCadHTML(){
       +(l.length?'<div class="vlist">'+vHead(cat)+l.map(vRowHTML).join('')+'</div>':'<p class="pempty">Nenhum cadastrado.'+(ro?'':' Clique em <b>'+b+'</b>'+(nd.some(r=>catDem(r)===cat)?' ou em <b>↓ Trazer do Demandas</b>':'')+'.')+'</p>')+'</section>'; });
   return h+dlMotHTML();
 }
+/* ---------- OPERACIONAL: escala da equipe interna — trabalho, folga, atestado, férias (sem evento) ---------- */
+function opPessoas(){ const docs=itens.filter(x=>x.tipo==='OPER'); const out=OP_PADRAO.map((p,i)=>docs.find(x=>x.id==='op-'+p.k)||{id:'op-'+p.k,tipo:'OPER',nome:p.nome,cargo:p.cargo,ordem:i+1,dias:{},virtual:true}); docs.forEach(d=>{ if(!out.some(o=>o.id===d.id)) out.push(d); }); return out.sort((a,b)=>num(a.ordem)-num(b.ordem)); }
+function opMes(){ const m=UI.op&&UI.op.mes; return /^\d{4}-\d{2}$/.test(m||'')?m:hoje().slice(0,7); }
+function opSet(pid,k,cod){ if(readOnly) return; const p=opPessoas().find(x=>x.id===pid); if(!p||!ISO_RE.test(k)) return; const dias=Object.assign({},p.dias||{}); if(cod&&OP_COD.indexOf(cod)>=0) dias[k]=cod; else delete dias[k]; if((p.dias||{})[k]===dias[k]) return;
+  const o=normItem(Object.assign({},p,{dias:dias,atualizadoEm:nowIso(),atualizadoPor:meNome()||p.atualizadoPor||''},p.virtual?{criadoEm:nowIso(),criadoPor:meNome()}:{})); upsertLocal(o); agendar(o.id,500); }
+/* o que o clique faz na célula: marca com o pincel; se já está igual, apaga */
+function opAlvo(pid,k){ const p=opPessoas().find(x=>x.id===pid), cur=p&&(p.dias||{})[k]||'', pin=UI.op.pincel||'T'; return pin==='X'||cur===pin?'':pin; }
+function opCelHTML(c){ return c?esc(OP_ST[c][1]):''; }
+function operacionalHTML(){
+  const M=opMes(), Y=+M.slice(0,4), Mo=+M.slice(5,7), n=new Date(Y,Mo,0).getDate(), t=hoje(), ro=readOnly, pin=UI.op.pincel||'T';
+  const ds=Array.from({length:n},(_,i)=>M+'-'+pad2(i+1)), P=opPessoas();
+  let h='<div class="toolbar"><div class="pnav"><button type="button" class="btn" data-opm="-1" aria-label="Mês anterior">◀</button><span class="plbl">'+MESES_L[Mo-1]+' '+Y+'</span><button type="button" class="btn" data-opm="1" aria-label="Próximo mês">▶</button><button type="button" class="btn sm" data-opm="0">Hoje</button></div>';
+  if(!ro) h+='<div class="seg oppin" role="group" aria-label="O que marcar"><span class="segl">Marcar</span>'+OP_COD.concat(['X']).map(c=>'<button type="button" data-oppin="'+c+'" class="'+(pin===c?'on op-'+c:'')+'" aria-pressed="'+(pin===c)+'">'+(c==='X'?'Apagar':OP_ST[c][0])+'</button>').join('')+'</div>';
+  h+='<span class="spacer"></span></div>';
+  h+='<p class="hint">Escala da equipe interna, sem evento.'+(ro?'':' Escolha o que marcar e clique no dia da pessoa — dá pra arrastar o mouse por vários dias. Clicar de novo com a mesma marcação apaga.')+'</p>';
+  h+='<div class="fwrap"><table class="fq opq"><thead><tr><th class="nm">Equipe interna</th>'+ds.map(k=>'<th class="'+[isWE(k)?'we':'',k===t?'today':''].join(' ')+'">'+pad2(+k.slice(8))+'<small>'+DIAS3[parseISO(k).getDay()]+'</small></th>').join('')+OP_COD.map(c=>'<th class="tt" title="'+OP_ST[c][0]+' NO MÊS">'+OP_ST[c][1]+'</th>').join('')+'</tr></thead><tbody>';
+  P.forEach(p=>{ const D=p.dias||{}, cnt={T:0,F:0,A:0,V:0}; ds.forEach(k=>{ if(D[k]) cnt[D[k]]++; });
+    h+='<tr><td class="nm"><b>'+esc(p.nome)+'</b><small>'+esc(p.cargo)+'</small></td>'+ds.map(k=>{ const c=D[k]||'';
+      return '<td class="d'+(isWE(k)?' we':'')+(k===t?' today':'')+'"><button type="button" class="opc'+(c?' op-'+c:'')+'" data-opc="'+esc(p.id)+'" data-k="'+k+'" title="'+esc(p.nome+' · '+fmtD(k)+(c?' · '+OP_ST[c][0]:''))+'"'+(ro?' disabled':'')+'>'+opCelHTML(c)+'</button></td>'; }).join('')
+      +OP_COD.map(c=>'<td class="tot'+(cnt[c]?' on':'')+'">'+(cnt[c]||'–')+'</td>').join('')+'</tr>'; });
+  h+='</tbody><tfoot><tr><td class="nm">Trabalhando no dia</td>'+ds.map(k=>{ const q=P.filter(p=>(p.dias||{})[k]==='T').length; return '<td>'+(q||'')+'</td>'; }).join('')+'<td colspan="4"></td></tr></tfoot></table></div>';
+  h+='<div class="oplegend">'+OP_COD.map(c=>'<span><i class="opc op-'+c+'" style="min-height:0"></i>'+OP_ST[c][0]+'</span>').join('')+'</div>';
+  return h;
+}
+/* arrastar o mouse marcando vários dias */
+let OPDRAG=null, OPSKIP=false;
+function opPinta(el){ if(!OPDRAG||!el) return; const pid=el.dataset.opc, k=el.dataset.k; if(!pid||!k||OPDRAG.feitos.has(pid+k)) return; OPDRAG.feitos.add(pid+k); opSet(pid,k,OPDRAG.cod);
+  const p=opPessoas().find(x=>x.id===pid), c=p&&(p.dias||{})[k]||''; el.className='opc'+(c?' op-'+c:''); el.innerHTML=opCelHTML(c); }
+function opPointerDown(e){ const el=e.target.closest&&e.target.closest('[data-opc]'); if(!el||readOnly||e.pointerType!=='mouse'||e.button!==0) return; e.preventDefault(); OPSKIP=true; OPDRAG={cod:opAlvo(el.dataset.opc,el.dataset.k),feitos:new Set()}; opPinta(el); }
+function opPointerMove(e){ if(!OPDRAG) return; const x=document.elementFromPoint(e.clientX,e.clientY), el=x&&x.closest&&x.closest('[data-opc]'); if(el) opPinta(el); }
+function opPointerUp(){ if(!OPDRAG) return; OPDRAG=null; setTimeout(()=>{ OPSKIP=false; },0); setTimeout(render,30); }
 function proxOrdem(){ return frotaDocs().reduce((m,v)=>Math.max(m,num(v.ordem)),0)+1; }
 function criarVeiculo(cat,pre){
   const o=normItem(Object.assign({id:newId(),tipo:'VEICULO',cat:cat,nome:'',placa:'',modelo:'',motorista:'',dono:'NOSSO',donoNome:'',obs:'',ordem:proxOrdem(),criadoEm:nowIso(),criadoPor:meNome(),atualizadoEm:nowIso(),atualizadoPor:meNome()},pre||{}));
@@ -2380,6 +2442,9 @@ function programarPrevisto(kind,evId,id){
 function goPeriodo(key,delta){ const P=uiP(key); const per=periodo(P); if(delta===0) P.dia=hoje(); else if(per.modo==='mes'){ const d=parseISO(per.a); P.dia=iso(new Date(d.getFullYear(),d.getMonth()+delta,1)); } else P.dia=addIso(per.dia,delta*(per.modo==='semana'?7:1)); render(); }
 function onMainClick(e){
   const t=e.target;
+  const opm=t.closest('[data-opm]'); if(opm){ const d=+opm.dataset.opm; if(!d) UI.op.mes=hoje().slice(0,7); else { const M=opMes(); UI.op.mes=iso(new Date(+M.slice(0,4),+M.slice(5,7)-1+d,1)).slice(0,7); } render(); return; }
+  const opp=t.closest('[data-oppin]'); if(opp){ UI.op.pincel=opp.dataset.oppin; render(); return; }
+  const opc=t.closest('[data-opc]'); if(opc){ if(OPSKIP){ OPSKIP=false; return; } if(readOnly) return; opSet(opc.dataset.opc,opc.dataset.k,opAlvo(opc.dataset.opc,opc.dataset.k)); render(); return; }
   const evf=t.closest('[data-evf]'); if(evf){ UI.evf=evf.dataset.evf; saveUI(); render(); return; }
   const act=t.closest('[data-act]');
   if(act){ const a=act.dataset.act, rowEl=act.closest('[data-row]'), rid=rowEl?rowEl.dataset.row:'';
@@ -2998,7 +3063,7 @@ function toast(msg,err){ const t=$('#toast'); if(!t) return; t.textContent=msg; 
 function init(){
   $$('.tab').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
   $('#btnNovo').addEventListener('click',()=>{ if(view==='eventos'&&currentEv) abrirNovo({tipo:'CAMINHAO',ev:currentEv}); else abrirNovo({tipo:view==='saidas'?'CARRO':'CAMINHAO',ev:view==='carregamentos'?UI.car.ev:view==='saidas'?UI.sai.ev:'',ctx:view==='carregamentos'?'car':view==='saidas'?'sai':''}); });
-  const main=$('#main'); main.addEventListener('click',onMainClick); main.addEventListener('change',onMainChange); main.addEventListener('input',onMainInput);
+  const main=$('#main'); main.addEventListener('pointerdown',opPointerDown); document.addEventListener('pointermove',opPointerMove); document.addEventListener('pointerup',opPointerUp); document.addEventListener('pointercancel',opPointerUp); main.addEventListener('click',onMainClick); main.addEventListener('change',onMainChange); main.addEventListener('input',onMainInput);
   main.addEventListener('keydown',e=>{ const t=e.target; if(e.key==='Enter'&&t.tagName==='INPUT'&&t.type!=='checkbox'&&t.dataset.f&&t.closest('[data-row]')){ e.preventDefault(); t.blur(); } });
   main.addEventListener('dragstart',onDragStart); main.addEventListener('dragend',onDragEnd); main.addEventListener('dragover',onDragOver); main.addEventListener('drop',onDrop);
   const pn=$('#panel'); pn.addEventListener('click',onPanelClick); pn.addEventListener('change',onPanelChange); pn.addEventListener('input',onPanelInput);
