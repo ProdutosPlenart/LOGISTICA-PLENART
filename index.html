@@ -446,6 +446,11 @@ table.fq{border-collapse:separate;border-spacing:0;table-layout:fixed;min-width:
 .mcard .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;justify-content:flex-end}
 .pdfc{display:flex;flex-direction:column;gap:8px;margin:6px 0 4px}
 .pdfc .btn{justify-content:center;padding:11px 14px;font-size:13px}
+.opmq{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.opm{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;margin:0 0 4px}
+.opm label{display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid var(--line-strong);border-radius:3px;background:var(--bg);color:var(--ink);cursor:pointer;font:700 12.5px/1 var(--cond);letter-spacing:.05em;text-transform:uppercase}
+.opm label:has(input:checked){border-color:var(--orange);background:var(--surface);box-shadow:inset 3px 0 0 var(--orange)}
+.opm input{accent-color:var(--orange);margin:0}
 
 /* prévia do pdf */
 .pvwrap{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;background:color-mix(in srgb,var(--bg) 55%,#1b2430)}
@@ -2204,10 +2209,39 @@ function opCadHTML(){
       return r+'</div>'; }).join('')+'</div>';
   return h+'</section>';
 }
-/* PDF: escala do mês do interno ou externo */
-async function pdfOperacional(){
-  let P; try{ P=await pdfNovo('landscape'); }catch(e){ toast('Não consegui carregar o gerador de PDF (internet?).',true); return; }
-  const g=opGrp(), per=periodo(UI.op), md=per.modo, ds=diasEntre(per.a,per.b), n=ds.length, ps=opPessoas(g), tot=md!=='dia', nt=tot?OP_COD.length:0;
+/* PDF: escala do interno ou externo — um ou vários meses (cada mês numa página) */
+function pdfOpMeses(g){
+  let a='', b=''; const ext=m=>{ if(!a||m<a) a=m; if(!b||m>b) b=m; };
+  opPessoas(g).forEach(p=>Object.keys(p.dias||{}).forEach(k=>{ if(ISO_RE.test(k)) ext(k.slice(0,7)); }));
+  ext(periodo(UI.op).a.slice(0,7)); ext(hoje().slice(0,7));
+  const out=[]; let y=+a.slice(0,4), mo=+a.slice(5,7);
+  for(;;){ const m=y+'-'+String(mo).padStart(2,'0'); out.push(m); if(m>=b||out.length>240) break; mo++; if(mo>12){ mo=1; y++; } }
+  return out;
+}
+function pdfOpModal(){
+  const g=opGrp(), per=periodo(UI.op), ms=pdfOpMeses(g), sel=per.a.slice(0,7), c=$('#mcard'), m=$('#modal'); MODAL='pdfop';
+  const anos=ms.map(x=>x.slice(0,4)).filter((y,i,a)=>a.indexOf(y)===i);
+  c.innerHTML='<h2>PDF da escala · '+esc(OP_GRP[g])+'</h2><p>Marque os meses que quer no PDF. Cada mês sai numa página.</p>'
+    +'<div class="opmq"><button type="button" class="btn sm" data-pdfop="todos">Todos</button><button type="button" class="btn sm" data-pdfop="limpar">Limpar</button>'+anos.map(y=>'<button type="button" class="btn sm" data-pdfop="ano" data-y="'+y+'">Só '+y+'</button>').join('')+'</div>'
+    +'<div class="opm">'+ms.map(x=>'<label><input type="checkbox" data-opm="'+x+'"'+(x===sel?' checked':'')+'><span>'+MESES_L[+x.slice(5,7)-1].slice(0,3)+' '+x.slice(0,4)+'</span></label>').join('')+'</div>'
+    +'<div class="acts"><button type="button" class="btn" id="mClose">Cancelar</button>'+(per.modo!=='mes'?'<button type="button" class="btn" data-pdfop="periodo">Só '+esc(perTxt(per).toLowerCase())+'</button>':'')+'<button type="button" class="btn primary" data-pdfop="gerar" id="pdfopGo">Gerar PDF</button></div>';
+  m.hidden=false; pdfOpConta(); setTimeout(()=>{ const b=$('#pdfopGo'); if(b) b.focus(); },20);
+}
+function pdfOpConta(){
+  const n=Array.from(document.querySelectorAll('#mcard [data-opm]')).filter(x=>x.checked).length, b=$('#pdfopGo'); if(!b) return;
+  b.disabled=!n; b.textContent=n?'Gerar PDF ('+plural(n,'mês','meses')+')':'Marque um mês';
+}
+function pdfOpAcao(b){
+  const a=b.dataset.pdfop, box=Array.from(document.querySelectorAll('#mcard [data-opm]'));
+  if(a==='todos') box.forEach(x=>{ x.checked=true; });
+  else if(a==='limpar') box.forEach(x=>{ x.checked=false; });
+  else if(a==='ano') box.forEach(x=>{ x.checked=x.dataset.opm.slice(0,4)===b.dataset.y; });
+  else if(a==='periodo'){ fecharModal(); pdfOperacional(); return; }
+  else if(a==='gerar'){ const sel=box.filter(x=>x.checked).map(x=>x.dataset.opm); if(!sel.length){ toast('Marque pelo menos um mês.',true); return; } fecharModal(); pdfOperacional(sel); return; }
+  pdfOpConta();
+}
+function pdfOpPagina(P,g,ps,per){
+  const md=per.modo, ds=diasEntre(per.a,per.b), n=ds.length, tot=md!=='dia', nt=tot?OP_COD.length:0;
   const cor={T:C.ok,S:C.blue,F:C.muted,A:C.bad,V:C.orange}, sig={T:'T',S:'SA',F:'F',A:'A',V:'FE'};
   pdfCab(P,'ESCALA · '+OP_GRP[g],perTxt(per),plural(ps.length,'PESSOA','PESSOAS'));
   const wN=Math.floor((P.CW-44-nt*8)/n*100)/100, curto=md==='mes';
@@ -2218,8 +2252,16 @@ async function pdfOperacional(){
   rows.push({c:[md==='dia'?'TRABALHANDO':'TRABALHANDO NO DIA'].concat(ds.map(k=>{ const q=ps.filter(p=>(p.dias||{})[k]==='T').length; return q?String(q):''; })).concat(tot?OP_COD.map(()=>''):[]),mark:C.line});
   pdfTabela(P,cols,rows);
   P.font('normal',7.4); P.tc(C.muted); if(curto) P.T('T = TRABALHO · SA = SOBREAVISO · F = FOLGA · A = ATESTADO · FE = FÉRIAS',P.M,P.y+3);
-  pdfRodape(P,'ESCALA '+OP_GRP[g]+' · '+perTxt(per));
-  abrirPDF(pdfNome('ESCALA-'+(g==='INT'?'INTERNO':'EXTERNO'),per),P.doc.output('arraybuffer'));
+}
+/* sem argumento: o período que está na tela; com a lista de meses ('2027-04', ...): um mês por página */
+async function pdfOperacional(meses){
+  let P; try{ P=await pdfNovo('landscape'); }catch(e){ toast('Não consegui carregar o gerador de PDF (internet?).',true); return; }
+  const g=opGrp(), ps=opPessoas(g), lista=Array.isArray(meses)&&meses.length?meses.slice().sort():null;
+  const pers=lista?lista.map(m=>{ const a=m+'-01'; return {a:a,b:fimMes(a),dia:a,modo:'mes'}; }):[periodo(UI.op)];
+  pers.forEach((per,i)=>{ if(i){ P.doc.addPage('a4',P.o); P.y=P.M; } pdfOpPagina(P,g,ps,per); });
+  const todo=pers.length===1?pers[0]:{a:pers[0].a,b:pers[pers.length-1].b,modo:'mes'};
+  pdfRodape(P,'ESCALA '+OP_GRP[g]+' · '+(pers.length===1?perTxt(pers[0]):mesTxt(pers[0].a)+' A '+mesTxt(pers[pers.length-1].a)));
+  abrirPDF(pdfNome('ESCALA-'+(g==='INT'?'INTERNO':'EXTERNO'),todo),P.doc.output('arraybuffer'));
 }
 /* arrastar o mouse marcando vários dias */
 let OPDRAG=null, OPSKIP=false;
@@ -2505,7 +2547,7 @@ function onMainClick(e){
   const opg=t.closest('[data-opg]'); if(opg){ UI.op.grp=opg.dataset.opg==='INT'?'INT':'EXT'; OPDEL=null; saveUI(); render(); return; }
   const opcd=t.closest('[data-opcad]'); if(opcd){ UI.op.cad=opcd.dataset.opcad==='1'; OPDEL=null; saveUI(); render(); return; }
   const opa=t.closest('[data-opact]'); if(opa){ const a=opa.dataset.opact, id=opa.dataset.opid;
-    if(a==='pdf'){ pdfOperacional(); return; }
+    if(a==='pdf'){ pdfOpModal(); return; }
     if(readOnly) return;
     if(a==='add'){ opAdd(); return; }
     if(a==='tirar'){ OPDEL=id; render(); return; }
@@ -3147,8 +3189,9 @@ function init(){
   document.addEventListener('focusout',()=>setTimeout(()=>{ if(pendMain&&!busyIn($('#main'))) refresh(); if(PANEL.pend&&!busyIn($('#panel'))) renderPanel(); },0));
   const md=$('#modal');
   md.addEventListener('click',e=>{ const t=e.target; if(t.id==='mClose'||(t.id==='modal'&&MODAL!=='acessos')){ fecharModal(); return; } if(t.id==='mCopy'){ copiarTexto(); return; } if(t.id==='mAcessos'){ abrirAcessos(); return; }
+    const po=t.closest('[data-pdfop]'); if(po&&MODAL==='pdfop'){ pdfOpAcao(po); return; }
     const pf=t.closest('[data-pdfc]'); if(pf&&MODAL==='pdfc'){ const v=pf.dataset.pdfc; fecharModal(); if(v==='car') pdfCarregamentos(); else if(v==='des') pdfDescarregamentos(); else pdfCargas(); return; } const b=t.closest('[data-aca]'); if(b&&MODAL==='acessos') acAcao(b); });
-  md.addEventListener('change',e=>{ const s=e.target.closest('[data-acf]'); if(!s||MODAL!=='acessos') return; const row=s.closest('[data-ac]'), a=row&&ACESSOS.find(x=>x.email===row.dataset.ac); if(a&&a.ativo) acMuda(a.email,{papel:s.value},(normName(a.nome)||a.email)+': '+PAPEIS[s.value].toLowerCase()+'.'); });
+  md.addEventListener('change',e=>{ if(MODAL==='pdfop'&&e.target.closest('[data-opm]')){ pdfOpConta(); return; } const s=e.target.closest('[data-acf]'); if(!s||MODAL!=='acessos') return; const row=s.closest('[data-ac]'), a=row&&ACESSOS.find(x=>x.email===row.dataset.ac); if(a&&a.ativo) acMuda(a.email,{papel:s.value},(normName(a.nome)||a.email)+': '+PAPEIS[s.value].toLowerCase()+'.'); });
   md.addEventListener('submit',e=>{ if(e.target.id==='acNovo'){ e.preventDefault(); acCriar(e.target); } });
   $('#pdfPrevBaixar').addEventListener('click',baixarPDF); $('#pdfPrevFechar').addEventListener('click',fecharPDF); $('#pdfPrevAba').addEventListener('click',abaPDF);
   $('#btnTema').addEventListener('click',trocaTema); $('#btnBackup').addEventListener('click',doBackup);
