@@ -450,8 +450,11 @@ table.fq{border-collapse:separate;border-spacing:0;table-layout:fixed;min-width:
 .wkd.on.fer{background:var(--navy)}
 .cald.fer{background:color-mix(in srgb,#C0392B 14%,var(--surface));border-color:color-mix(in srgb,#C0392B 40%,var(--line))}
 .cald .cfer{font:700 10px/1.15 var(--cond);letter-spacing:.04em;text-transform:uppercase;color:color-mix(in srgb,#C0392B 80%,var(--ink))}
-.fq thead th.fer{background:color-mix(in srgb,#C0392B 30%,var(--blue-soft))}
+.fq thead th.fer{background:#C0392B;color:#fff}
 .fq td.d.fer{background:color-mix(in srgb,#C0392B 13%,var(--surface))}
+.fq td.d.fer::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:rgba(192,57,43,.20);border-left:2px solid #C0392B;border-right:2px solid #C0392B}
+.fq thead th.fer small{color:rgba(255,255,255,.88)}
+.fq thead th.fer.today{box-shadow:inset 0 -3px 0 var(--orange)}
 .opmq{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
 .opm{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;margin:0 0 4px}
 .opm label{display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid var(--line-strong);border-radius:3px;background:var(--bg);color:var(--ink);cursor:pointer;font:700 12.5px/1 var(--cond);letter-spacing:.05em;text-transform:uppercase}
@@ -2203,7 +2206,7 @@ function operacionalHTML(){
   if(!P.length) return h+'<div class="emptymsg">Ninguém cadastrado no '+OP_GRP[g]+'.'+(ro?'':' Cadastre as pessoas em <button type="button" class="btn sm" data-opcad="1">Cadastro</button>')+'</div>';
   h+='<p class="hint">Escala do '+OP_GRP[g]+', sem evento.'+(ro?'':' Escolha o que marcar e clique no dia da pessoa — dá pra arrastar o mouse por vários dias. Clicar de novo com a mesma marcação apaga.')+'</p>';
   const tot=md!=='dia';
-  h+='<div class="fwrap"><table class="fq opq m-'+md+'"><thead><tr><th class="nm">'+(g==='INT'?'Interno':'Externo')+'</th>'+ds.map(k=>'<th class="'+[isWE(k)?'we':'',isFER(k)?'fer':'',k===t?'today':''].join(' ')+'">'+(md==='mes'?pad2(+k.slice(8))+'<small>'+DIAS3[parseISO(k).getDay()]+'</small>':(md==='dia'?DIAS_L[parseISO(k).getDay()]:DIAS3[parseISO(k).getDay()])+'<small>'+fmtDM(k)+'</small>')+'</th>').join('')+(tot?OP_COD.map(c=>'<th class="tt" title="'+OP_ST[c][0]+(md==='mes'?' NO MÊS':' NA SEMANA')+'">'+OP_ST[c][1]+'</th>').join(''):'')+'</tr></thead><tbody>';
+  h+='<div class="fwrap"><table class="fq opq m-'+md+'"><thead><tr><th class="nm">'+(g==='INT'?'Interno':'Externo')+'</th>'+ds.map(k=>'<th class="'+[isWE(k)?'we':'',isFER(k)?'fer':'',k===t?'today':''].join(' ')+'"'+(isFER(k)?' title="'+esc('Feriado: '+feriado(k))+'"':'')+'>'+(md==='mes'?pad2(+k.slice(8))+'<small>'+DIAS3[parseISO(k).getDay()]+'</small>':(md==='dia'?DIAS_L[parseISO(k).getDay()]:DIAS3[parseISO(k).getDay()])+'<small>'+fmtDM(k)+'</small>')+'</th>').join('')+(tot?OP_COD.map(c=>'<th class="tt" title="'+OP_ST[c][0]+(md==='mes'?' NO MÊS':' NA SEMANA')+'">'+OP_ST[c][1]+'</th>').join(''):'')+'</tr></thead><tbody>';
   P.forEach(p=>{ const D=p.dias||{}, cnt={T:0,S:0,F:0,A:0,V:0}; ds.forEach(k=>{ if(D[k]) cnt[D[k]]++; });
     h+='<tr><td class="nm"><b>'+esc(p.nome||'(SEM NOME)')+'</b><small>'+esc(p.cargo)+'</small></td>'+ds.map(k=>{ const c=D[k]||'';
       return '<td class="d'+(isWE(k)?' we':'')+(isFER(k)?' fer':'')+(k===t?' today':'')+'"><button type="button" class="opc'+(c?' op-'+c:'')+'" data-opc="'+esc(p.id)+'" data-k="'+k+'" title="'+esc((p.nome||'')+' · '+fmtD(k)+(c?' · '+OP_ST[c][0]:''))+'"'+(ro?' disabled':'')+'>'+(md==='mes'?opCelHTML(c):c?esc(OP_ST[c][0]):'')+'</button></td>'; }).join('')
@@ -2264,13 +2267,14 @@ function pdfOpPagina(P,g,ps,per){
   const cor={T:C.ok,S:C.blue,F:C.muted,A:C.bad,V:C.orange}, sig={T:'T',S:'SA',F:'F',A:'A',V:'FE'};
   pdfCab(P,'ESCALA · '+OP_GRP[g],perTxt(per),plural(ps.length,'PESSOA','PESSOAS'));
   const wN=Math.floor((P.CW-44-nt*8)/n*100)/100, curto=md==='mes';
-  const cols=[{h:'PESSOA',w:44,b:true,fs:7}].concat(ds.map(d=>({h:curto?d.slice(8)+'\n'+DIAS3[parseISO(d).getDay()].slice(0,1):(md==='dia'?DIAS_L:DIAS3)[parseISO(d).getDay()]+'\n'+fmtDM(d),w:wN,fs:curto?6.4:8,b:true}))).concat(tot?[{h:'TRAB',w:8,b:true,fs:7},{h:'S.AV',w:8,fs:7},{h:'FOLGA',w:8,fs:7},{h:'ATEST',w:8,fs:7},{h:'FÉRIAS',w:8,fs:7}]:[]);
+  const cols=[{h:'PESSOA',w:44,b:true,fs:7}].concat(ds.map(d=>({h:curto?d.slice(8)+(isFER(d)?'*':'')+'\n'+DIAS3[parseISO(d).getDay()].slice(0,1):(md==='dia'?DIAS_L:DIAS3)[parseISO(d).getDay()]+'\n'+fmtDM(d),w:wN,fs:curto?6.4:8,b:true}))).concat(tot?[{h:'TRAB',w:8,b:true,fs:7},{h:'S.AV',w:8,fs:7},{h:'FOLGA',w:8,fs:7},{h:'ATEST',w:8,fs:7},{h:'FÉRIAS',w:8,fs:7}]:[]);
   const rows=ps.map(p=>{ const D=p.dias||{}, cnt={T:0,S:0,F:0,A:0,V:0}, c=[], cr=[C.ink];
     ds.forEach(k=>{ const x=D[k]||''; if(x) cnt[x]++; c.push(x?(curto?sig[x]:OP_ST[x][0]):''); cr.push(x?cor[x]:C.ink); });
     return {c:[normName(p.nome)+(tr(p.cargo)?'\n'+normName(p.cargo):'')].concat(c).concat(tot?OP_COD.map(x=>cnt[x]?String(cnt[x]):'-'):[]),cor:cr,mark:C.navy}; });
   rows.push({c:[md==='dia'?'TRABALHANDO':'TRABALHANDO NO DIA'].concat(ds.map(k=>{ const q=ps.filter(p=>(p.dias||{})[k]==='T').length; return q?String(q):''; })).concat(tot?OP_COD.map(()=>''):[]),mark:C.line});
   pdfTabela(P,cols,rows);
   P.font('normal',7.4); P.tc(C.muted); if(curto) P.T('T = TRABALHO · SA = SOBREAVISO · F = FOLGA · A = ATESTADO · FE = FÉRIAS',P.M,P.y+3);
+  const fer=ds.filter(isFER); if(fer.length) P.T('* FERIADO NACIONAL: '+fer.map(d=>fmtDM(d)+' '+feriado(d)).join(' · '),P.M,P.y+(curto?7.5:3));
 }
 /* sem argumento: o período que está na tela; com a lista de meses ('2027-04', ...): um mês por página */
 async function pdfOperacional(meses){
