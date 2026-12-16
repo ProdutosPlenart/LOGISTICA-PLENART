@@ -446,6 +446,12 @@ table.fq{border-collapse:separate;border-spacing:0;table-layout:fixed;min-width:
 .mcard .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;justify-content:flex-end}
 .pdfc{display:flex;flex-direction:column;gap:8px;margin:6px 0 4px}
 .pdfc .btn{justify-content:center;padding:11px 14px;font-size:13px}
+.wkd.fer{background:color-mix(in srgb,#C0392B 16%,var(--surface))}
+.wkd.on.fer{background:var(--navy)}
+.cald.fer{background:color-mix(in srgb,#C0392B 14%,var(--surface));border-color:color-mix(in srgb,#C0392B 40%,var(--line))}
+.cald .cfer{font:700 10px/1.15 var(--cond);letter-spacing:.04em;text-transform:uppercase;color:color-mix(in srgb,#C0392B 80%,var(--ink))}
+.fq thead th.fer{background:color-mix(in srgb,#C0392B 30%,var(--blue-soft))}
+.fq td.d.fer{background:color-mix(in srgb,#C0392B 13%,var(--surface))}
 .opmq{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
 .opm{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;margin:0 0 4px}
 .opm label{display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid var(--line-strong);border-radius:3px;background:var(--bg);color:var(--ink);cursor:pointer;font:700 12.5px/1 var(--cond);letter-spacing:.05em;text-transform:uppercase}
@@ -1027,6 +1033,19 @@ function diasEntre(a,b){ const out=[]; if(!a&&!b) return out; let x=a||b, y=b||a
 function nDias(a,b){ const x=parseISO(a), y=parseISO(b); return x&&y?Math.round((y-x)/864e5):0; }
 function weekStart(k){ const d=parseISO(k)||today0(); return iso(addDays(d,-((d.getDay()+6)%7))); }
 const isWE=k=>{ const d=parseISO(k); return !!d&&(d.getDay()===0||d.getDay()===6); };
+/* feriados nacionais (fixos + Sexta-feira Santa). Carnaval e Corpus Christi são ponto facultativo, não entram. */
+const FER_FIXOS={'01-01':'Confraternização Universal','04-21':'Tiradentes','05-01':'Dia do Trabalho','09-07':'Independência do Brasil','10-12':'Nossa Senhora Aparecida','11-02':'Finados','11-15':'Proclamação da República','11-20':'Dia da Consciência Negra','12-25':'Natal'};
+const FER_CACHE={};
+function feriadosAno(y){
+  if(FER_CACHE[y]) return FER_CACHE[y];
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mes=Math.floor((h+l-7*m+114)/31),dia=((h+l-7*m+114)%31)+1;
+  const sx=new Date(Date.UTC(y,mes-1,dia)-2*864e5), o={};
+  Object.keys(FER_FIXOS).forEach(k2=>{ o[y+'-'+k2]=FER_FIXOS[k2]; });
+  o[sx.toISOString().slice(0,10)]='Sexta-feira Santa';
+  return (FER_CACHE[y]=o);
+}
+const feriado=k=>/^\d{4}-\d{2}-\d{2}$/.test(k||'')?(feriadosAno(+k.slice(0,4))[k]||''):'';
+const isFER=k=>!!feriado(k);
 const isDom=k=>{ const d=parseISO(k); return !!d&&d.getDay()===0; };
 /* lista curta de dias: 20/11, 22/11 A 25/11 */
 function diasTxt(ds){ const ks=Array.from(new Set((ds||[]).filter(Boolean))).sort(); const out=[]; let a=null,b=null;
@@ -1805,9 +1824,9 @@ function pnavHTML(key,per,contar,extra){
   const ws=weekStart(per.dia), t=hoje();
   const nav='<div class="pnav"><button type="button" class="btn" data-pn="'+key+'" data-d="-1" aria-label="Anterior">◀</button><span class="plbl">'+esc(per.modo==='mes'?mesTxt(per.a):per.modo==='semana'?'SEMANA '+fmtDM(per.a)+' A '+fmtDM(per.b):fmtD(per.dia))+'</span><button type="button" class="btn" data-pn="'+key+'" data-d="1" aria-label="Próximo">▶</button>'
     +'<button type="button" class="btn sm" data-pn="'+key+'" data-d="0">Hoje</button><div class="seg" role="group" aria-label="Ver por"><button type="button" data-pm="'+key+'" data-v="dia" class="'+(per.modo==='dia'?'on':'')+'">Dia</button><button type="button" data-pm="'+key+'" data-v="semana" class="'+(per.modo==='semana'?'on':'')+'">Semana</button>'+(key!=='sai'?'<button type="button" data-pm="'+key+'" data-v="mes" class="'+(per.modo==='mes'?'on':'')+'">Mês</button>':'')+'</div></div>';
-  const dBtn=k=>{ const n=contar(k); return '<button type="button" class="wkd'+(n?' has':'')+(k===t?' today':'')+(per.modo==='dia'&&k===per.dia?' on':'')+(isWE(k)?' we':'')+'" data-pday="'+key+'" data-k="'+k+'"><span>'+DIAS3[parseISO(k).getDay()]+'</span><b>'+fmtDM(k)+'</b><i>'+n+'</i>'+(extra?extra(k):'')+'</button>'; };
+  const dBtn=k=>{ const n=contar(k); return '<button type="button" class="wkd'+(n?' has':'')+(k===t?' today':'')+(per.modo==='dia'&&k===per.dia?' on':'')+(isWE(k)?' we':'')+(isFER(k)?' fer':'')+'" data-pday="'+key+'" data-k="'+k+'"><span>'+DIAS3[parseISO(k).getDay()]+'</span><b>'+fmtDM(k)+'</b><i>'+n+'</i>'+(extra?extra(k):'')+'</button>'; };
   if(per.modo==='mes'){ const off=(parseISO(per.a).getDay()+6)%7, ds=diasEntre(per.a,per.b); return {nav:nav,semana:'<div class="wk mes">'+'<span></span>'.repeat(off)+ds.map(dBtn).join('')+'</div>'}; }
-  return {nav:nav,semana:'<div class="wk">'+Array.from({length:7},(_,i)=>{ const k=addIso(ws,i), n=contar(k); return '<button type="button" class="wkd'+(n?' has':'')+(k===t?' today':'')+(per.modo==='dia'&&k===per.dia?' on':'')+(isWE(k)?' we':'')+'" data-pday="'+key+'" data-k="'+k+'"><span>'+DIAS3[parseISO(k).getDay()]+'</span><b>'+fmtDM(k)+'</b><i>'+n+'</i>'+(extra?extra(k):'')+'</button>'; }).join('')+'</div>'};
+  return {nav:nav,semana:'<div class="wk">'+Array.from({length:7},(_,i)=>{ const k=addIso(ws,i), n=contar(k); return '<button type="button" class="wkd'+(n?' has':'')+(k===t?' today':'')+(per.modo==='dia'&&k===per.dia?' on':'')+(isWE(k)?' we':'')+(isFER(k)?' fer':'')+'" data-pday="'+key+'" data-k="'+k+'"><span>'+DIAS3[parseISO(k).getDay()]+'</span><b>'+fmtDM(k)+'</b><i>'+n+'</i>'+(extra?extra(k):'')+'</button>'; }).join('')+'</div>'};
 }
 
 /* ---------- carregamentos e descarregamentos ---------- */
@@ -2078,7 +2097,7 @@ function calHTML(){
     else if(calF().indexOf('ev')>=0) evsM.forEach(e=>{ const fs=fasesCal(e,k); if(fs.length) chips.push('<span class="cev" style="--evc:'+evCor(e.id)+'" title="'+esc(evNome(e)+' · '+fs.map(f=>PHN[f]).join(' + '))+'"><b>'+esc(sigla(e.id))+'</b><i>'+fs.map(f=>FASE_L[f]).join('')+'</i></span>'); });
     const mais=chips.length>3?chips.length-3:0;
     const cnt=pes?'':calCntHTML(u);
-    h+='<button type="button" class="cald'+(isWE(k)?' we':'')+(k===t?' today':'')+'" data-dia2="'+k+'" aria-label="'+esc(fmtDL(k))+'"><span class="dn">'+di+'</span>'+chips.slice(0,3).join('')+(mais?'<span class="cmais">+ '+mais+' eventos</span>':'')+(cnt?'<span class="ccnt">'+cnt+'</span>':'')+'</button>'; }
+    h+='<button type="button" class="cald'+(isWE(k)?' we':'')+(isFER(k)?' fer':'')+(k===t?' today':'')+'" data-dia2="'+k+'" aria-label="'+esc(fmtDL(k)+(feriado(k)?' · feriado: '+feriado(k):''))+'"'+(feriado(k)?' title="'+esc(feriado(k))+'"':'')+'><span class="dn">'+di+'</span>'+(feriado(k)?'<span class="cfer">'+esc(feriado(k))+'</span>':'')+chips.slice(0,3).join('')+(mais?'<span class="cmais">+ '+mais+' eventos</span>':'')+(cnt?'<span class="ccnt">'+cnt+'</span>':'')+'</button>'; }
   h+='</div></div></div>';
   if(calPes()) h+='<p class="hint">Cada etiqueta é um evento em que <b>'+esc(pesNomeKey(calPes()))+'</b> está alocado (M montagem · E evento · D desmontagem + hora de chegada). Dia em branco = livre. Volte em <b>Todos</b> pra ver o resto.</p>';
   else h+='<p class="hint">Na etiqueta do evento: <b>M</b> = montagem · <b>E</b> = dias de evento · <b>D</b> = desmontagem. Embaixo do dia: quantos carregamentos, descarregamentos, empilhadeiras, produtores e equipes'+(calTudo()?' (e carros)':'')+' tem no dia. Use <b>Mostrar</b> pra escolher o que aparece.</p>';
@@ -2115,9 +2134,9 @@ function frotaHTML(){
     +(COM_DEMANDAS?'<button type="button" class="chip'+(UI.fro.prev?' on':'')+'" data-act="fro-prev" aria-pressed="'+UI.fro.prev+'">Mostrar o previsto no Demandas</button>':'')+'<span class="spacer"></span><span class="lbl">Clique no dia pra ver o que é</span></div>';
   const G=frotaGrupos(ds);
   if(!G.some(g=>g.rows.length)) return h+'<div class="emptymsg">A frota está vazia e não tem nada programado nesses dias. Cadastre os caminhões, empilhadeiras e carros em <button type="button" class="btn sm" data-fm="1">Cadastro</button></div>';
-  h+='<div class="fwrap"><table class="fq"><thead><tr><th class="nm">Veículo</th>'+ds.map(d=>'<th class="'+(isWE(d)?'we':'')+(d===t?' today':'')+'">'+fmtDM(d)+'<small>'+DIAS3[parseISO(d).getDay()]+'</small></th>').join('')+'</tr></thead><tbody>';
+  h+='<div class="fwrap"><table class="fq"><thead><tr><th class="nm">Veículo</th>'+ds.map(d=>'<th class="'+(isWE(d)?'we':'')+(isFER(d)?' fer':'')+(d===t?' today':'')+'">'+fmtDM(d)+'<small>'+DIAS3[parseISO(d).getDay()]+'</small></th>').join('')+'</tr></thead><tbody>';
   G.forEach(g=>{ if(!g.rows.length) return; h+='<tr class="grp"><td colspan="'+(FR_DIAS+1)+'">'+esc(g.t)+' · '+g.rows.length+'</td></tr>';
-    g.rows.forEach(r=>{ h+='<tr><td class="nm"><b title="'+esc(r.nm)+'">'+esc(r.nm)+'</b>'+(r.sub?'<small title="'+esc(r.sub)+'">'+esc(r.sub)+'</small>':'')+'</td>'+ds.map(d=>'<td class="d'+(isWE(d)?' we':'')+(d===t?' today':'')+'">'+celHTML(r.key,d)+'</td>').join('')+'</tr>'; }); });
+    g.rows.forEach(r=>{ h+='<tr><td class="nm"><b title="'+esc(r.nm)+'">'+esc(r.nm)+'</b>'+(r.sub?'<small title="'+esc(r.sub)+'">'+esc(r.sub)+'</small>':'')+'</td>'+ds.map(d=>'<td class="d'+(isWE(d)?' we':'')+(isFER(d)?' fer':'')+(d===t?' today':'')+'">'+celHTML(r.key,d)+'</td>').join('')+'</tr>'; }); });
   h+='</tbody></table></div>';
   const evsJan=new Set(); G.forEach(g=>g.rows.forEach(r=>{ const m=IX.uso.get(r.key); if(m) ds.forEach(d=>(m.get(d)||[]).forEach(e=>{ if(UI.fro.prev||!e.prev) evsJan.add(e.ev.id); })); }));
   h+='<div class="flegend">'+Array.from(evsJan).map(id=>'<span><i style="--evc:'+evCor(id)+'"></i>'+esc(sigla(id))+' = '+esc(evNome(evById(id)))+'</span>').join('')+(COM_DEMANDAS?'<span><i class="prev"></i>Previsto no Demandas (ainda não programado)</span>':'')+'<span><i class="multi"></i>2 eventos no dia: conferir</span><span><i class="bad"></i>Choque: não dá</span></div>';
@@ -2184,10 +2203,10 @@ function operacionalHTML(){
   if(!P.length) return h+'<div class="emptymsg">Ninguém cadastrado no '+OP_GRP[g]+'.'+(ro?'':' Cadastre as pessoas em <button type="button" class="btn sm" data-opcad="1">Cadastro</button>')+'</div>';
   h+='<p class="hint">Escala do '+OP_GRP[g]+', sem evento.'+(ro?'':' Escolha o que marcar e clique no dia da pessoa — dá pra arrastar o mouse por vários dias. Clicar de novo com a mesma marcação apaga.')+'</p>';
   const tot=md!=='dia';
-  h+='<div class="fwrap"><table class="fq opq m-'+md+'"><thead><tr><th class="nm">'+(g==='INT'?'Interno':'Externo')+'</th>'+ds.map(k=>'<th class="'+[isWE(k)?'we':'',k===t?'today':''].join(' ')+'">'+(md==='mes'?pad2(+k.slice(8))+'<small>'+DIAS3[parseISO(k).getDay()]+'</small>':(md==='dia'?DIAS_L[parseISO(k).getDay()]:DIAS3[parseISO(k).getDay()])+'<small>'+fmtDM(k)+'</small>')+'</th>').join('')+(tot?OP_COD.map(c=>'<th class="tt" title="'+OP_ST[c][0]+(md==='mes'?' NO MÊS':' NA SEMANA')+'">'+OP_ST[c][1]+'</th>').join(''):'')+'</tr></thead><tbody>';
+  h+='<div class="fwrap"><table class="fq opq m-'+md+'"><thead><tr><th class="nm">'+(g==='INT'?'Interno':'Externo')+'</th>'+ds.map(k=>'<th class="'+[isWE(k)?'we':'',isFER(k)?'fer':'',k===t?'today':''].join(' ')+'">'+(md==='mes'?pad2(+k.slice(8))+'<small>'+DIAS3[parseISO(k).getDay()]+'</small>':(md==='dia'?DIAS_L[parseISO(k).getDay()]:DIAS3[parseISO(k).getDay()])+'<small>'+fmtDM(k)+'</small>')+'</th>').join('')+(tot?OP_COD.map(c=>'<th class="tt" title="'+OP_ST[c][0]+(md==='mes'?' NO MÊS':' NA SEMANA')+'">'+OP_ST[c][1]+'</th>').join(''):'')+'</tr></thead><tbody>';
   P.forEach(p=>{ const D=p.dias||{}, cnt={T:0,S:0,F:0,A:0,V:0}; ds.forEach(k=>{ if(D[k]) cnt[D[k]]++; });
     h+='<tr><td class="nm"><b>'+esc(p.nome||'(SEM NOME)')+'</b><small>'+esc(p.cargo)+'</small></td>'+ds.map(k=>{ const c=D[k]||'';
-      return '<td class="d'+(isWE(k)?' we':'')+(k===t?' today':'')+'"><button type="button" class="opc'+(c?' op-'+c:'')+'" data-opc="'+esc(p.id)+'" data-k="'+k+'" title="'+esc((p.nome||'')+' · '+fmtD(k)+(c?' · '+OP_ST[c][0]:''))+'"'+(ro?' disabled':'')+'>'+(md==='mes'?opCelHTML(c):c?esc(OP_ST[c][0]):'')+'</button></td>'; }).join('')
+      return '<td class="d'+(isWE(k)?' we':'')+(isFER(k)?' fer':'')+(k===t?' today':'')+'"><button type="button" class="opc'+(c?' op-'+c:'')+'" data-opc="'+esc(p.id)+'" data-k="'+k+'" title="'+esc((p.nome||'')+' · '+fmtD(k)+(c?' · '+OP_ST[c][0]:''))+'"'+(ro?' disabled':'')+'>'+(md==='mes'?opCelHTML(c):c?esc(OP_ST[c][0]):'')+'</button></td>'; }).join('')
       +(tot?OP_COD.map(c=>'<td class="tot'+(cnt[c]?' on':'')+'">'+(cnt[c]||'–')+'</td>').join(''):'')+'</tr>'; });
   h+='</tbody><tfoot><tr><td class="nm">Trabalhando'+(md==='dia'?'':' no dia')+'</td>'+ds.map(k=>{ const q=P.filter(p=>(p.dias||{})[k]==='T').length; return '<td>'+(q||'')+'</td>'; }).join('')+(tot?'<td colspan="'+OP_COD.length+'"></td>':'')+'</tr></tfoot></table></div>';
   h+='<div class="oplegend">'+OP_COD.map(c=>'<span><i class="opc op-'+c+'" style="min-height:0"></i>'+OP_ST[c][0]+'</span>').join('')+'</div>';
@@ -3399,11 +3418,11 @@ function escalaHTML(g){
   if(dig.length){ rows.push({grp:'TERCEIRIZADOS DIGITADOS'}); dig.forEach(r=>rows.push(r)); }
   if(!rows.length) h+='<div class="emptymsg">Ninguém cadastrado e nada alocado '+perQual(per)+'. Cadastre '+(g==='PROD'?'os produtores':'as equipes')+' em <button type="button" class="btn sm" data-gcad="'+g+'" data-v="1">Cadastro</button>'+(ro?'':' ou clique em <b>+ Alocar '+esc(I.um)+'</b>.')+'</div>';
   else {
-    h+='<div class="fwrap"><table class="fq esc'+(per.modo==='mes'?' mes':'')+(P.mf==='rem'&&!ro?' rem':'')+'"><thead><tr><th class="nm">'+esc(I.titulo)+'</th>'+ds.map(d=>'<th class="'+(isWE(d)?'we':'')+(d===t?' today':'')+'">'+(per.modo==='mes'?d.slice(8):fmtDM(d))+'<small>'+DIAS3[parseISO(d).getDay()]+'</small></th>').join('')+'</tr></thead><tbody>';
+    h+='<div class="fwrap"><table class="fq esc'+(per.modo==='mes'?' mes':'')+(P.mf==='rem'&&!ro?' rem':'')+'"><thead><tr><th class="nm">'+esc(I.titulo)+'</th>'+ds.map(d=>'<th class="'+(isWE(d)?'we':'')+(isFER(d)?' fer':'')+(d===t?' today':'')+'">'+(per.modo==='mes'?d.slice(8):fmtDM(d))+'<small>'+DIAS3[parseISO(d).getDay()]+'</small></th>').join('')+'</tr></thead><tbody>';
     rows.forEach(r=>{ if(r.grp){ h+='<tr class="grp"><td colspan="'+(ds.length+1)+'">'+esc(r.grp)+'</td></tr>'; return; }
       const m=M.get(r.key);
       const fm=FM.get(r.key);
-      h+='<tr><td class="nm"><b title="'+esc(r.nm)+'">'+esc(r.nm)+'</b>'+(r.sub?'<small title="'+esc(r.sub)+'">'+esc(r.sub)+'</small>':'')+'</td>'+ds.map(d=>remCel(g,P,r,m,fm,d,(d=>{ const arr=m?(m.get(d)||[]):[], fo=fm&&fm.get(d), cls='d'+(isWE(d)?' we':'')+(d===t?' today':'');
+      h+='<tr><td class="nm"><b title="'+esc(r.nm)+'">'+esc(r.nm)+'</b>'+(r.sub?'<small title="'+esc(r.sub)+'">'+esc(r.sub)+'</small>':'')+'</td>'+ds.map(d=>remCel(g,P,r,m,fm,d,(d=>{ const arr=m?(m.get(d)||[]):[], fo=fm&&fm.get(d), cls='d'+(isWE(d)?' we':'')+(isFER(d)?' fer':'')+(d===t?' today':'');
         const fchip=fo?'<div class="fc folga'+(arr.length?' bate':'')+'"'+(P.mf===true&&r.pid&&!ro?' data-folga="'+esc(r.pid)+'" data-g="'+g+'" data-k="'+d+'"':' data-aloc="'+esc(fo.id)+'"')+' title="'+esc('FOLGA'+(tr(fo.obs)?' · '+normName(fo.obs):'')+(arr.length?' · MAS TEM ALOCAÇÃO NESSE DIA':''))+'">'+(per.modo==='mes'?'F':'FOLGA')+'</div>':'';
         if(P.mf==='vt'&&r.pid&&!ro&&!fo){ const v=arr.find(a=>a.fase==='vt'&&'p:'+a.pessoaId===r.key);
           if(!arr.length) return '<td class="'+cls+' novo"'+' data-vtp="'+esc(r.pid)+'" data-g="'+g+'" data-vtk="'+d+'" title="Marcar visita técnica nesse dia"></td>';
@@ -3588,15 +3607,15 @@ function calMapaHTML(m,prim,fim){
   const ds=diasEntre(prim,fim), t=hoje(), evs=mapaEventos(prim,fim);
   if(!evs.length) return '<div class="emptymsg">Nenhum evento nesse mês'+(calFase().length?' com essa etapa':'')+'.</div>';
   const U=calContagem(prim,fim);
-  let h='<div class="fwrap"><table class="fq esc mes evmapa"><thead><tr><th class="nm">Eventos</th>'+ds.map(d=>'<th class="'+(isWE(d)?'we':'')+(d===t?' today':'')+'">'+d.slice(8)+'<small>'+DIAS3[parseISO(d).getDay()]+'</small></th>').join('')+'</tr></thead><tbody>';
+  let h='<div class="fwrap"><table class="fq esc mes evmapa"><thead><tr><th class="nm">Eventos</th>'+ds.map(d=>'<th class="'+(isWE(d)?'we':'')+(isFER(d)?' fer':'')+(d===t?' today':'')+'">'+d.slice(8)+'<small>'+DIAS3[parseISO(d).getDay()]+'</small></th>').join('')+'</tr></thead><tbody>';
   evs.forEach(e=>{ const pn=prodNomes(e), sub=[localCurto(e),pn.length?'PRODUTOR: '+pn.join(' / '):'SEM PRODUTOR'].filter(Boolean).join(' · ');
     h+='<tr><td class="nm"><b title="'+esc(evNome(e))+'"><i class="evdot" style="--evc:'+evCor(e.id)+'"></i>'+esc(evNome(e))+'</b><small title="'+esc(sub)+'">'+esc(sub)+'</small></td>'
-      +ds.map(d=>{ const fs=fasesCal(e,d), cls='d'+(isWE(d)?' we':'')+(d===t?' today':'');
+      +ds.map(d=>{ const fs=fasesCal(e,d), cls='d'+(isWE(d)?' we':'')+(isFER(d)?' fer':'')+(d===t?' today':'');
         if(!fs.length) return '<td class="'+cls+'"></td>';
         return '<td class="'+cls+'" data-dia2="'+d+'"><div class="fc ph-'+fs[0]+'" style="--evc:'+evCor(e.id)+'" title="'+esc(evNome(e)+' · '+fmtD(d)+' · '+fs.map(f=>PHN[f]).join(' + '))+'">'+fs.map(f=>FASE_L[f]).join('')+'</div></td>'; }).join('')+'</tr>'; });
   h+='</tbody><tfoot>';
   [['car','CARREGAMENTOS'],['des','DESCARREGAMENTOS'],['emp','EMPILHADEIRAS'],['eqp','EQUIPES'],['prod','PRODUTORES']].forEach(([k,l])=>{ if(!ds.some(d=>U.get(d)&&U.get(d)[k].size)) return;
-    h+='<tr class="tot"><td class="nm"><b>'+l+'</b><small>por dia</small></td>'+ds.map(d=>{ const n=U.get(d)?U.get(d)[k].size:0; return '<td class="d'+(isWE(d)?' we':'')+(d===t?' today':'')+'"'+(n?' data-dia2="'+d+'"':'')+'>'+(n?'<b class="tn cc-'+k+'">'+n+'</b>':'')+'</td>'; }).join('')+'</tr>'; });
+    h+='<tr class="tot"><td class="nm"><b>'+l+'</b><small>por dia</small></td>'+ds.map(d=>{ const n=U.get(d)?U.get(d)[k].size:0; return '<td class="d'+(isWE(d)?' we':'')+(isFER(d)?' fer':'')+(d===t?' today':'')+'"'+(n?' data-dia2="'+d+'"':'')+'>'+(n?'<b class="tn cc-'+k+'">'+n+'</b>':'')+'</td>'; }).join('')+'</tr>'; });
   h+='</tfoot></table></div>';
   h+='<div class="flegend">'+evs.map(e=>'<span><i style="--evc:'+evCor(e.id)+'"></i>'+esc(sigla(e.id))+' = '+esc(evNome(e))+'</span>').join('')+'<span><b>M</b> montagem · <b>E</b> evento · <b>D</b> desmontagem</span></div>';
   return h+'<p class="hint">Clique no dia pra ver o detalhe (caminhões, equipes, produção). Use <b>Etapa</b> pra ver só montagem, evento ou desmontagem.</p>';
@@ -3690,13 +3709,13 @@ function pessoasMapaHTML(per,pes,evF){
   const ro=readOnly, ds=diasEntre(per.a,per.b), t=hoje(), mes=per.modo==='mes';
   const ps=pessoas('EQUIPE').filter(p=>!pes||pes==='p:'+p.id);
   if(!ps.length) return '<div class="emptymsg">Nenhuma equipe cadastrada. Cadastre em <button type="button" class="btn sm" data-gcad="EQUIPE" data-v="1">Cadastro</button> com o líder e os integrantes.</div>';
-  let h='<div class="fwrap"><table class="fq esc pes'+(mes?' mes':'')+'"><thead><tr><th class="nm">Pessoas</th>'+ds.map(d=>'<th class="'+(isWE(d)?'we':'')+(d===t?' today':'')+'">'+(mes?d.slice(8):fmtDM(d))+'<small>'+DIAS3[parseISO(d).getDay()]+'</small></th>').join('')+'<th class="tt" title="Dias trabalhados no período">TRAB.</th><th class="tt" title="Dias de folga no período">FOLGA</th><th class="tt" title="Faltas no período">FALTA</th></tr></thead><tbody>';
+  let h='<div class="fwrap"><table class="fq esc pes'+(mes?' mes':'')+'"><thead><tr><th class="nm">Pessoas</th>'+ds.map(d=>'<th class="'+(isWE(d)?'we':'')+(isFER(d)?' fer':'')+(d===t?' today':'')+'">'+(mes?d.slice(8):fmtDM(d))+'<small>'+DIAS3[parseISO(d).getDay()]+'</small></th>').join('')+'<th class="tt" title="Dias trabalhados no período">TRAB.</th><th class="tt" title="Dias de folga no período">FOLGA</th><th class="tt" title="Faltas no período">FALTA</th></tr></thead><tbody>';
   ps.forEach(p=>{ const mbs=membrosDe(p), k='p:'+p.id;
     h+='<tr class="grp eqg"><td class="nm"><b>'+esc(normName(p.nome)||'(SEM NOME)')+'</b><small>'+esc(pessoaSub(p))+'</small></td>'+ds.map(d=>{ const al=(IX.aloc.get(k)||new Map()).get(d)||[], fo=folgaDias(k).get(d), a=al[0], e=a&&evById(a.eventoId);
-      return '<td class="d tg'+(isWE(d)?' we':'')+'">'+(fo?'<span class="eqst f">FOLGA</span>':a?'<span class="eqst" style="--evc:'+(e?evCor(e.id):'var(--line-strong)')+'" title="'+esc((e?evNome(e):'')+(a.fase?' · '+PHN[a.fase]:''))+'">'+esc(e?sigla(e.id):'?')+(a.fase&&!mes?' '+FASE_L[a.fase]:'')+(al.length>1?' +':'')+'</span>':'')+'</td>'; }).join('')+'<td class="tt"></td><td class="tt"></td><td class="tt"></td></tr>';
+      return '<td class="d tg'+(isWE(d)?' we':'')+(isFER(d)?' fer':'')+'">'+(fo?'<span class="eqst f">FOLGA</span>':a?'<span class="eqst" style="--evc:'+(e?evCor(e.id):'var(--line-strong)')+'" title="'+esc((e?evNome(e):'')+(a.fase?' · '+PHN[a.fase]:''))+'">'+esc(e?sigla(e.id):'?')+(a.fase&&!mes?' '+FASE_L[a.fase]:'')+(al.length>1?' +':'')+'</span>':'')+'</td>'; }).join('')+'<td class="tt"></td><td class="tt"></td><td class="tt"></td></tr>';
     if(!mbs.length){ h+='<tr><td class="nm"><small>Sem integrantes no cadastro.</small></td><td colspan="'+(ds.length+3)+'" class="hintc">Escreva o líder e os integrantes no Cadastro (ex.: ZÉ, TIÃO, MARCOS) pra planejar a folga de cada um.</td></tr>'; return; }
     mbs.forEach(mb=>{ let trab=0, folg=0, falt=0;
-      const cells=ds.map(d=>{ const s=sitMembro(p,mb,d), cls='d'+(isWE(d)?' we':'')+(d===t?' today':''), seq=s==='T'?seqTrab(p,mb,d):0, exc=seq>5;
+      const cells=ds.map(d=>{ const s=sitMembro(p,mb,d), cls='d'+(isWE(d)?' we':'')+(isFER(d)?' fer':'')+(d===t?' today':''), seq=s==='T'?seqTrab(p,mb,d):0, exc=seq>5;
         if(s==='T') trab++; if(s==='F') folg++; if(s==='X') falt++;
         const a=s==='T'?alocDoMembro(p,mb,d):null, e=a&&evById(a.eventoId), ind=!!(a&&a.membro);
         const attrs=ro?'':' data-mfolga="'+esc(p.id)+'" data-mb="'+esc(mb)+'" data-k="'+d+'"';
@@ -4001,13 +4020,13 @@ function relatorioHTML(){
     if(!n) h+='<div class="emptymsg">Nada nesse período com esse filtro.</div>';
   } else { const MP=relMapa(o), t=hoje(), mes=MP.ds.length>10;
     if(!MP.secs.length&&!MP.tot.length) h+='<div class="emptymsg">Nada nesse período com esse filtro.</div>';
-    else { h+='<div class="fwrap"><table class="fq esc evmapa relmapa'+(mes?' mes':'')+'"><thead><tr><th class="nm">'+esc(relPerTxt(o))+'</th>'+MP.ds.map(d=>'<th class="'+(isWE(d)?'we':'')+(d===t?' today':'')+'">'+(mes?d.slice(8):fmtDM(d))+'<small>'+DIAS3[parseISO(d).getDay()]+'</small></th>').join('')+'</tr></thead><tbody>';
+    else { h+='<div class="fwrap"><table class="fq esc evmapa relmapa'+(mes?' mes':'')+'"><thead><tr><th class="nm">'+esc(relPerTxt(o))+'</th>'+MP.ds.map(d=>'<th class="'+(isWE(d)?'we':'')+(isFER(d)?' fer':'')+(d===t?' today':'')+'">'+(mes?d.slice(8):fmtDM(d))+'<small>'+DIAS3[parseISO(d).getDay()]+'</small></th>').join('')+'</tr></thead><tbody>';
       MP.secs.forEach(s=>{ h+='<tr class="grp"><td colspan="'+(MP.ds.length+1)+'">'+esc(s.t)+'</td></tr>';
         s.rows.forEach(r=>{ h+='<tr><td class="nm"><b title="'+esc(r.nm)+'">'+(s.t==='EVENTOS'?'<i class="evdot" style="--evc:'+r.cor+'"></i>':'')+esc(r.nm)+'</b>'+(r.sub?'<small title="'+esc(r.sub)+'">'+esc(r.sub)+'</small>':'')+'</td>'
-          +r.cells.map((c,i)=>{ const d=MP.ds[i], cls='d'+(isWE(d)?' we':'')+(d===t?' today':''); if(!c) return '<td class="'+cls+'"></td>';
+          +r.cells.map((c,i)=>{ const d=MP.ds[i], cls='d'+(isWE(d)?' we':'')+(isFER(d)?' fer':'')+(d===t?' today':''); if(!c) return '<td class="'+cls+'"></td>';
             const txt=c.L?(mes?c.L.map(z=>'<span>'+esc(z.sc)+(z.n?'<small>·'+z.n+'</small>':'')+'</span>').join(''):esc(c.t)):esc(c.t);
             return '<td class="'+cls+'" data-dia2="'+d+'"><div class="fc'+(c.folga?' folga':'')+(c.multi?' multi':'')+'"'+(c.cor?' style="--evc:'+c.cor+'"':'')+(c.tip?' title="'+esc(c.tip)+'"':'')+'>'+txt+'</div></td>'; }).join('')+'</tr>'; }); });
-      h+='</tbody>'+(MP.tot.length?'<tfoot>'+MP.tot.map(r=>'<tr class="tot"><td class="nm"><b>'+esc(r.nm)+'</b><small>'+esc(r.sub)+'</small></td>'+r.cells.map((c,i)=>{ const d=MP.ds[i]; return '<td class="d'+(isWE(d)?' we':'')+'">'+(c?'<b class="tn cc-'+c.k+'">'+c.t+'</b>':'')+'</td>'; }).join('')+'</tr>').join('')+'</tfoot>':'')+'</table></div>';
+      h+='</tbody>'+(MP.tot.length?'<tfoot>'+MP.tot.map(r=>'<tr class="tot"><td class="nm"><b>'+esc(r.nm)+'</b><small>'+esc(r.sub)+'</small></td>'+r.cells.map((c,i)=>{ const d=MP.ds[i]; return '<td class="d'+(isWE(d)?' we':'')+(isFER(d)?' fer':'')+'">'+(c?'<b class="tn cc-'+c.k+'">'+c.t+'</b>':'')+'</td>'; }).join('')+'</tr>').join('')+'</tfoot>':'')+'</table></div>';
       h+='<div class="flegend"><span><b>M</b> montagem · <b>E</b> evento · <b>D</b> desmontagem</span><span>equipe/produtor: sigla + etapa · "·2" = só 2 pessoas da equipe</span><span><i class="multi"></i>equipe em 2 lugares no mesmo dia (dividida ou repetida)</span>'+(o.inc.folga?'<span><i class="folga"></i>F = folga</span>':'')+'</div>';
       if(MP.leg.length) h+='<div class="rleg">'+MP.leg.map(e=>'<span style="--evc:'+evCor(e.id)+'"><i></i><b>'+esc(mes?relSigCurta(e.id):sigla(e.id))+'</b>'+esc(evNome(e))+'</span>').join('')+'</div>'; }
   }
