@@ -1036,15 +1036,16 @@ function diasEntre(a,b){ const out=[]; if(!a&&!b) return out; let x=a||b, y=b||a
 function nDias(a,b){ const x=parseISO(a), y=parseISO(b); return x&&y?Math.round((y-x)/864e5):0; }
 function weekStart(k){ const d=parseISO(k)||today0(); return iso(addDays(d,-((d.getDay()+6)%7))); }
 const isWE=k=>{ const d=parseISO(k); return !!d&&(d.getDay()===0||d.getDay()===6); };
-/* feriados nacionais (fixos + Sexta-feira Santa). Carnaval e Corpus Christi são ponto facultativo, não entram. */
+/* feriados nacionais (fixos + Sexta-feira Santa) e segunda e terça de Carnaval. Corpus Christi não entra. */
 const FER_FIXOS={'01-01':'Confraternização Universal','04-21':'Tiradentes','05-01':'Dia do Trabalho','09-07':'Independência do Brasil','10-12':'Nossa Senhora Aparecida','11-02':'Finados','11-15':'Proclamação da República','11-20':'Dia da Consciência Negra','12-25':'Natal'};
 const FER_CACHE={};
 function feriadosAno(y){
   if(FER_CACHE[y]) return FER_CACHE[y];
   const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mes=Math.floor((h+l-7*m+114)/31),dia=((h+l-7*m+114)%31)+1;
-  const sx=new Date(Date.UTC(y,mes-1,dia)-2*864e5), o={};
+  const pas=Date.UTC(y,mes-1,dia), sx=new Date(pas-2*864e5), o={};
   Object.keys(FER_FIXOS).forEach(k2=>{ o[y+'-'+k2]=FER_FIXOS[k2]; });
   o[sx.toISOString().slice(0,10)]='Sexta-feira Santa';
+  [48,47].forEach(n=>{ o[new Date(pas-n*864e5).toISOString().slice(0,10)]='Carnaval'; });
   return (FER_CACHE[y]=o);
 }
 const feriado=k=>/^\d{4}-\d{2}-\d{2}$/.test(k||'')?(feriadosAno(+k.slice(0,4))[k]||''):'';
@@ -2274,7 +2275,7 @@ function pdfOpPagina(P,g,ps,per){
   rows.push({c:[md==='dia'?'TRABALHANDO':'TRABALHANDO NO DIA'].concat(ds.map(k=>{ const q=ps.filter(p=>(p.dias||{})[k]==='T').length; return q?String(q):''; })).concat(tot?OP_COD.map(()=>''):[]),mark:C.line});
   pdfTabela(P,cols,rows);
   P.font('normal',7.4); P.tc(C.muted); if(curto) P.T('T = TRABALHO · SA = SOBREAVISO · F = FOLGA · A = ATESTADO · FE = FÉRIAS',P.M,P.y+3);
-  const fer=ds.filter(isFER); if(fer.length) P.T('* FERIADO NACIONAL: '+fer.map(d=>fmtDM(d)+' '+feriado(d)).join(' · '),P.M,P.y+(curto?7.5:3));
+  const fer=ds.filter(isFER); if(fer.length) P.T('* FERIADO: '+fer.map(d=>fmtDM(d)+' '+feriado(d)).join(' · '),P.M,P.y+(curto?7.5:3));
 }
 /* sem argumento: o período que está na tela; com a lista de meses ('2027-04', ...): um mês por página */
 async function pdfOperacional(meses){
