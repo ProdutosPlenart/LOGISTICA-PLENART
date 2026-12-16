@@ -2264,18 +2264,22 @@ function pdfOpAcao(b){
   pdfOpConta();
 }
 function pdfOpPagina(P,g,ps,per){
-  const md=per.modo, ds=diasEntre(per.a,per.b), n=ds.length, tot=md!=='dia', nt=tot?OP_COD.length:0;
-  const cor={T:C.ok,S:C.blue,F:C.muted,A:C.bad,V:C.orange}, sig={T:'T',S:'SA',F:'F',A:'A',V:'FE'};
+  const md=per.modo, ds=diasEntre(per.a,per.b), n=ds.length, tot=md!=='dia', curto=md==='mes';
+  const FER=[192,57,43], BG={T:[200,232,212],F:[222,227,234],S:[204,224,245],A:[247,208,203],V:[253,226,200]}, FG={T:[24,104,58],F:[80,94,110],S:[28,86,150],A:[160,38,28],V:[170,85,12]};
+  const mix=(a,b,t)=>[0,1,2].map(i=>Math.round(a[i]*(1-t)+b[i]*t)), abrev={T:'TRAB',S:'S.AV',F:'FOLGA',A:'ATEST',V:'FÉRIAS'};
   pdfCab(P,'ESCALA · '+OP_GRP[g],perTxt(per),plural(ps.length,'PESSOA','PESSOAS'));
-  const wN=Math.floor((P.CW-44-nt*8)/n*100)/100, curto=md==='mes';
-  const cols=[{h:'PESSOA',w:44,b:true,fs:7}].concat(ds.map(d=>({h:curto?d.slice(8)+(isFER(d)?'*':'')+'\n'+DIAS3[parseISO(d).getDay()].slice(0,1):(md==='dia'?DIAS_L:DIAS3)[parseISO(d).getDay()]+'\n'+fmtDM(d),w:wN,fs:curto?6.4:8,b:true}))).concat(tot?[{h:'TRAB',w:8,b:true,fs:7},{h:'S.AV',w:8,fs:7},{h:'FOLGA',w:8,fs:7},{h:'ATEST',w:8,fs:7},{h:'FÉRIAS',w:8,fs:7}]:[]);
-  const rows=ps.map(p=>{ const D=p.dias||{}, cnt={T:0,S:0,F:0,A:0,V:0}, c=[], cr=[C.ink];
-    ds.forEach(k=>{ const x=D[k]||''; if(x) cnt[x]++; c.push(x?(curto?sig[x]:OP_ST[x][0]):''); cr.push(x?cor[x]:C.ink); });
-    return {c:[normName(p.nome)+(tr(p.cargo)?'\n'+normName(p.cargo):'')].concat(c).concat(tot?OP_COD.map(x=>cnt[x]?String(cnt[x]):'-'):[]),cor:cr,mark:C.navy}; });
-  rows.push({c:[md==='dia'?'TRABALHANDO':'TRABALHANDO NO DIA'].concat(ds.map(k=>{ const q=ps.filter(p=>(p.dias||{})[k]==='T').length; return q?String(q):''; })).concat(tot?OP_COD.map(()=>''):[]),mark:C.line});
+  const wN=Math.floor((P.CW-44-(tot?38:0)-9.5)/n*100)/100, fsC=curto?4.2:(md==='semana'?7.4:8.5), hf=curto?5.3:0;
+  const cols=[{h:'PESSOA',w:44,b:true,fs:7}].concat(ds.map(d=>{ const f=isFER(d), we=isWE(d); return {h:curto?d.slice(8)+'\n'+DIAS3[parseISO(d).getDay()]:(md==='dia'?DIAS_L:DIAS3)[parseISO(d).getDay()]+'\n'+fmtDM(d),w:wN,fs:fsC,hfs:hf,b:true,ctr:true,nw:true,fer:f,hbg:f?FER:we?[226,231,238]:[221,235,247],hfg:f?C.white:C.ink}; }))
+    .concat(tot?[{h:'TRAB',w:9.5,b:true,fs:7,hfs:5.2,ctr:true,nw:true},{h:'S.AV',w:9.5,fs:7,hfs:5.2,ctr:true,nw:true},{h:'FOLGA',w:9.5,fs:7,hfs:5.2,ctr:true,nw:true},{h:'ATEST',w:9.5,fs:7,hfs:5.2,ctr:true,nw:true},{h:'FÉRIAS',w:9.5,fs:7,hfs:5.2,ctr:true,nw:true,min:9.5}]:[]);
+  const rows=ps.map(p=>{ const D=p.dias||{}, cnt={T:0,S:0,F:0,A:0,V:0}, c=[], cr=[C.ink], bg=[null];
+    ds.forEach(k=>{ const x=D[k]||'', f=isFER(k); if(x) cnt[x]++; c.push(x?(curto?abrev[x]:OP_ST[x][0]):''); cr.push(x?FG[x]:C.ink); bg.push(x?(f?mix(BG[x],FER,0.22):BG[x]):(f?[250,226,223]:null)); });
+    return {c:[normName(p.nome)+(tr(p.cargo)?'\n'+normName(p.cargo):'')].concat(c).concat(tot?OP_COD.map(x=>cnt[x]?String(cnt[x]):'-'):[]),cor:cr,bg:bg,mark:C.navy}; });
+  rows.push({c:[md==='dia'?'TRABALHANDO':'TRABALHANDO NO DIA'].concat(ds.map(k=>{ const q=ps.filter(p=>(p.dias||{})[k]==='T').length; return q?String(q):''; })).concat(tot?OP_COD.map(()=>''):[]),mark:C.line,cfs:7.5});
   pdfTabela(P,cols,rows);
-  P.font('normal',7.4); P.tc(C.muted); if(curto) P.T('T = TRABALHO · SA = SOBREAVISO · F = FOLGA · A = ATESTADO · FE = FÉRIAS',P.M,P.y+3);
-  const fer=ds.filter(isFER); if(fer.length) P.T('* FERIADO: '+fer.map(d=>fmtDM(d)+' '+feriado(d)).join(' · '),P.M,P.y+(curto?7.5:3));
+  /* legenda com as mesmas cores */
+  let x=P.M; const y=P.y+1.5; P.font('bold',6.6);
+  OP_COD.map(k=>[BG[k],FG[k],OP_ST[k][0]]).concat([[FER,FER,'FERIADO']]).forEach(([bg,fg,t])=>{ P.fill(bg); P.doc.rect(x,y-2.6,5,3.4,'F'); P.tc(C.muted); P.T(t,x+6.5,y); x+=6.5+P.doc.getTextWidth(pdfSafe(t))+6; });
+  const fer=ds.filter(isFER); if(fer.length){ P.font('normal',7.4); P.tc(C.muted); P.T('FERIADOS: '+fer.map(d=>fmtDM(d)+' '+feriado(d)).join(' · '),P.M,y+5.5); }
 }
 /* sem argumento: o período que está na tela; com a lista de meses ('2027-04', ...): um mês por página */
 async function pdfOperacional(meses){
@@ -2863,18 +2867,23 @@ function pdfCab(P,tit,l2,l3){
 }
 function pdfBarra(P,txt,dir,cor){ P.ensure(14); P.fill(cor||C.navy); P.doc.rect(P.M,P.y-4.6,P.CW,7,'F'); P.tc(C.white); P.font('bold',10); P.T(txt,P.M+3,P.y); if(dir){ P.font('bold',8.6); P.T(dir,P.W-P.M-3,P.y,{align:'right'}); } P.y+=7.2; }
 function pdfTabela(P,cols,rows){
-  const sw=cols.slice(0,-1).reduce((a,c)=>a+c.w,0); cols[cols.length-1].w=Math.max(18,P.CW-sw);
-  const head=()=>{ P.font('bold',6.8); const ls=cols.map(c=>P.wrap(c.h,c.w-2.4-0.15*String(c.h).length)); const n=Math.max.apply(null,ls.map(l=>l.length||1)); const hh=n*3+3.2; P.ensure(hh+6); P.fill(C.grey); P.doc.rect(P.M,P.y-4.2,P.CW,hh,'F'); P.tc(C.muted); let x=P.M+1.6; ls.forEach((l,i)=>{ l.forEach((s,j)=>P.T(s,x,P.y+j*3,{charSpace:0.15})); x+=cols[i].w; }); P.y+=hh-1.2; };
+  const sw=cols.slice(0,-1).reduce((a,c)=>a+c.w,0); cols[cols.length-1].w=Math.max(cols[cols.length-1].min||18,P.CW-sw);
+  const head=()=>{ P.font('bold',6.8); const ls=cols.map(c=>c.nw?String(c.h).split('\n'):P.wrap(c.h,c.w-2.4-0.15*String(c.h).length)); const n=Math.max.apply(null,ls.map(l=>l.length||1)); const hh=n*3+3.2; P.ensure(hh+6); P.fill(C.grey); P.doc.rect(P.M,P.y-4.2,P.CW,hh,'F');
+    let x0=P.M; cols.forEach(c=>{ if(c.hbg){ P.fill(c.hbg); P.doc.rect(x0+0.25,P.y-4.2,c.w-0.5,hh,'F'); } x0+=c.w; });
+    let x=P.M+1.6; ls.forEach((l,i)=>{ const c=cols[i]; P.font('bold',c.hfs||6.8); P.tc(c.hfg||C.muted); l.forEach((s,j)=>{ if(c.ctr) P.T(s,x-1.6+c.w/2,P.y+j*3,{align:'center',charSpace:c.hfs?0.05:0.15}); else P.T(s,x,P.y+j*3,{charSpace:0.15}); }); x+=c.w; }); P.y+=hh-1.2; };
   head();
   rows.forEach((r,ri)=>{
-    const wr=r.c.map((v,ci)=>{ P.font(cols[ci].b?'bold':'normal',cols[ci].fs||7.8); return P.wrap(v==null?'':String(v),cols[ci].w-2.4); });
+    const wr=r.c.map((v,ci)=>{ P.font(cols[ci].b?'bold':'normal',(cols[ci].ctr&&r.cfs)||cols[ci].fs||7.8); return cols[ci].nw?String(v==null?'':v).split('\n'):P.wrap(v==null?'':String(v),cols[ci].w-2.4); });
     const n=Math.max.apply(null,wr.map(w=>w.length||1)), rh=n*3.5+2.8;
     if(P.ensure(rh)) head();
     if(ri%2===1){ P.fill(C.zebra); P.doc.rect(P.M,P.y-3.4,P.CW,rh,'F'); }
     if(r.mark){ P.fill(r.mark); P.doc.rect(P.M,P.y-3.4,1.3,rh,'F'); }
-    let x=P.M+2; wr.forEach((w,ci)=>{ P.font(cols[ci].b?'bold':'normal',cols[ci].fs||7.8); P.tc(r.cancel?C.faint:(r.cor&&r.cor[ci])||(cols[ci].mut?C.muted:C.ink)); w.forEach((l,j)=>P.T(l,x,P.y+j*3.5)); x+=cols[ci].w; });
+    if(r.bg){ let x0=P.M; cols.forEach((c,ci)=>{ const b=r.bg[ci]; if(b){ P.fill(b); P.doc.rect(x0+0.25,P.y-3.4+0.25,c.w-0.5,rh-0.5,'F'); } x0+=c.w; }); }
+    let x=P.M+2; wr.forEach((w,ci)=>{ const c=cols[ci]; P.font(c.b?'bold':'normal',(c.ctr&&r.cfs)||c.fs||7.8); P.tc(r.cancel?C.faint:(r.cor&&r.cor[ci])||(c.mut?C.muted:C.ink)); const dy=c.ctr?(n-w.length)*3.5/2:0; w.forEach((l,j)=>{ if(c.ctr) P.T(l,x-2+c.w/2,P.y+dy+j*3.5,{align:'center'}); else P.T(l,x,P.y+j*3.5); }); x+=c.w; });
     if(r.cancel){ P.draw(C.faint); P.doc.setLineWidth(0.2); P.doc.line(P.M+2,P.y-1,P.W-P.M-2,P.y-1); }
-    P.draw(C.line); P.doc.setLineWidth(0.15); P.doc.line(P.M,P.y+rh-3.4,P.W-P.M,P.y+rh-3.4); P.y+=rh;
+    P.draw(C.line); P.doc.setLineWidth(0.15); P.doc.line(P.M,P.y+rh-3.4,P.W-P.M,P.y+rh-3.4);
+    let xf=P.M; cols.forEach(c=>{ if(c.fer){ P.draw([192,57,43]); P.doc.setLineWidth(0.45); P.doc.line(xf+0.2,P.y-3.4,xf+0.2,P.y+rh-3.4); P.doc.line(xf+c.w-0.2,P.y-3.4,xf+c.w-0.2,P.y+rh-3.4); } xf+=c.w; });
+    P.y+=rh;
   });
   P.y+=4;
 }
