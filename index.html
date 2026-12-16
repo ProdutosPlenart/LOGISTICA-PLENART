@@ -592,6 +592,17 @@ body.pv-open,body.login-open,body.p-open{overflow:hidden}
 .fq.opq td.tot.on{color:var(--ink)}
 .fq.opq tfoot td{background:var(--surface-2);font:700 11px/1 var(--cond);text-align:center;padding:6px 0;color:var(--muted);font-variant-numeric:tabular-nums}
 .fq.opq tfoot td.nm{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase}
+/* visão MÊS: o mês inteiro cabe na largura da tela (as colunas dos dias dividem o espaço); em tela muito estreita rola de lado */
+.fq.opq.m-mes{width:100%;min-width:1040px}
+.fq.opq.m-mes th.nm,.fq.opq.m-mes td.nm{width:150px;min-width:150px;max-width:150px;padding:4px 7px}
+.fq.opq.m-mes td.d{width:auto;min-width:0}
+.fq.opq.m-mes thead th.tt,.fq.opq.m-mes td.tot{width:36px;min-width:36px}
+.fq.opq.m-mes thead th{font-size:10.5px;overflow:hidden}
+.fq.opq.m-mes thead th small{font-size:8.5px;letter-spacing:0}
+.fq.opq.m-mes thead th.tt{font-size:9px;letter-spacing:0}
+.fq.opq.m-mes .opc{font-size:8.5px;letter-spacing:0;overflow:hidden}
+.fq.opq.m-mes td.nm b{font-size:12px}
+.fq.opq.m-mes td.nm small{font-size:9.5px}
 .opc{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:42px;border:0;background:transparent;font:700 9.5px/1 var(--cond);letter-spacing:.03em;color:var(--faint);cursor:pointer;user-select:none;padding:0}
 .opc:hover{background:var(--blue-soft)}
 .opc[disabled]{cursor:default}
@@ -1582,7 +1593,9 @@ function temaAtual(){ const t=document.documentElement.getAttribute('data-theme'
 function trocaTema(){ const novo=temaAtual()==='escuro'?'claro':'escuro'; document.documentElement.setAttribute('data-theme',novo==='escuro'?'dark':'light'); try{ localStorage.setItem(LSK.tema,novo); }catch(e){} setStatus(); }
 
 /* ===== desenho ===== */
-let pendMain=false, PTR=false, PTR_T=0, FOCO=null;
+let pendMain=false, PTR=false, PTR_T=0, FOCO=null, ROLA_T=0, ROLA_TO=0, ROLA_VIEW='';
+/* rolando uma tabela larga (barra de rolagem de lado): não redesenha enquanto mexe, senão a barra volta pro início */
+const rolando=()=>Date.now()-ROLA_T<900;
 const cssq=s=>String(s).replace(/["\\]/g,'\\$&');
 function busyIn(el){ const a=document.activeElement; return !!(a&&el&&el!==a&&el.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!a.dataset.keep); }
 function refresh(){ if(refresh.t) return; refresh.t=requestAnimationFrame(()=>{ refresh.t=0; render(); }); }
@@ -1603,12 +1616,16 @@ function drawMain(force){
   const main=$('#main'), a=document.activeElement, dentro=!!(a&&a!==main&&main.contains(a));
   const campo=dentro&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!a.dataset.keep;
   const escolha=campo&&(a.tagName==='SELECT'||a.type==='checkbox');
-  if(PTR||(campo&&!(force&&escolha))){ pendMain=true; return false; }
+  if(PTR||(!force&&rolando())||(campo&&!(force&&escolha))){ pendMain=true; return false; }
   pendMain=false;
   const sel=dentro?focoMain(a):'', vivo=dentro&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.type!=='checkbox'))?{v:a.value,s:a.selectionStart,e:a.selectionEnd,tag:a.tagName}:null;
   const sx=window.scrollX, sy=window.scrollY;
+  /* guarda onde cada tabela larga estava rolada pra devolver depois de redesenhar (na mesma aba) */
+  const rol=ROLA_VIEW===view?$$('.fwrap',main).map(e=>[e.scrollLeft,e.scrollTop]):[];
   main.innerHTML=viewHTML();
   autosize(main);
+  ROLA_VIEW=view;
+  if(rol.length){ const nw=$$('.fwrap',main); rol.forEach((s,i)=>{ const e=nw[i]; if(e&&(s[0]||s[1])){ e.scrollLeft=s[0]; e.scrollTop=s[1]; } }); }
   if(FOCO){ const f=FOCO, r=main.querySelector('[data-row="'+cssq(f.id)+'"]');
     if(r){ FOCO=null; const el=(f.sel&&r.querySelector(f.sel+':not([disabled])'))||r.querySelector('select:not([disabled]),input:not([disabled])');
       r.classList.add('novo'); setTimeout(()=>r.classList.remove('novo'),1800);
@@ -2193,7 +2210,9 @@ function opAdd(){ if(readOnly) return; const g=opGrp(), o=opSalva({id:newId(),ti
 let OPDEL=null;
 /* o que o clique faz na célula: marca com o pincel; se já está igual, apaga */
 function opAlvo(pid,k){ const p=opTodos().find(x=>x.id===pid), cur=p&&(p.dias||{})[k]||'', pin=UI.op.pincel||'T'; return pin==='X'||cur===pin?'':pin; }
-function opCelHTML(c){ return c?esc(OP_ST[c][1]):''; }
+/* rótulo curto da visão de mês (coluna estreita pra caber o mês inteiro na tela) */
+const OP_CURTO={T:'TRAB',S:'S.AV',F:'FOLGA',A:'ATEST',V:'FÉRIAS'};
+function opCelHTML(c){ return c?esc(OP_CURTO[c]||OP_ST[c][1]):''; }
 function opSegs(){ const g=opGrp(), cad=!!UI.op.cad;
   return '<div class="seg" role="group" aria-label="Interno ou externo">'+[['INT','Interno'],['EXT','Externo']].map(([k,l])=>'<button type="button" data-opg="'+k+'" class="'+(g===k?'on':'')+'" aria-pressed="'+(g===k)+'">'+l+' ('+opPessoas(k).length+')</button>').join('')+'</div>'
     +'<div class="seg" role="group" aria-label="Escala ou cadastro"><button type="button" data-opcad="0" class="'+(cad?'':'on')+'" aria-pressed="'+!cad+'">Escala</button><button type="button" data-opcad="1" class="'+(cad?'on':'')+'" aria-pressed="'+cad+'">Cadastro</button></div>'; }
@@ -2207,7 +2226,7 @@ function operacionalHTML(){
   if(!P.length) return h+'<div class="emptymsg">Ninguém cadastrado no '+OP_GRP[g]+'.'+(ro?'':' Cadastre as pessoas em <button type="button" class="btn sm" data-opcad="1">Cadastro</button>')+'</div>';
   h+='<p class="hint">Escala do '+OP_GRP[g]+', sem evento.'+(ro?'':' Escolha o que marcar e clique no dia da pessoa — dá pra arrastar o mouse por vários dias. Clicar de novo com a mesma marcação apaga.')+'</p>';
   const tot=md!=='dia';
-  h+='<div class="fwrap"><table class="fq opq m-'+md+'"><thead><tr><th class="nm">'+(g==='INT'?'Interno':'Externo')+'</th>'+ds.map(k=>'<th class="'+[isWE(k)?'we':'',isFER(k)?'fer':'',k===t?'today':''].join(' ')+'"'+(isFER(k)?' title="'+esc('Feriado: '+feriado(k))+'"':'')+'>'+(md==='mes'?pad2(+k.slice(8))+'<small>'+DIAS3[parseISO(k).getDay()]+'</small>':(md==='dia'?DIAS_L[parseISO(k).getDay()]:DIAS3[parseISO(k).getDay()])+'<small>'+fmtDM(k)+'</small>')+'</th>').join('')+(tot?OP_COD.map(c=>'<th class="tt" title="'+OP_ST[c][0]+(md==='mes'?' NO MÊS':' NA SEMANA')+'">'+OP_ST[c][1]+'</th>').join(''):'')+'</tr></thead><tbody>';
+  h+='<div class="fwrap"><table class="fq opq m-'+md+'"><thead><tr><th class="nm">'+(g==='INT'?'Interno':'Externo')+'</th>'+ds.map(k=>'<th class="'+[isWE(k)?'we':'',isFER(k)?'fer':'',k===t?'today':''].join(' ')+'"'+(isFER(k)?' title="'+esc('Feriado: '+feriado(k))+'"':'')+'>'+(md==='mes'?pad2(+k.slice(8))+'<small>'+DIAS3[parseISO(k).getDay()]+'</small>':(md==='dia'?DIAS_L[parseISO(k).getDay()]:DIAS3[parseISO(k).getDay()])+'<small>'+fmtDM(k)+'</small>')+'</th>').join('')+(tot?OP_COD.map(c=>'<th class="tt" title="'+OP_ST[c][0]+(md==='mes'?' NO MÊS':' NA SEMANA')+'">'+(md==='mes'?OP_CURTO[c]:OP_ST[c][1])+'</th>').join(''):'')+'</tr></thead><tbody>';
   P.forEach(p=>{ const D=p.dias||{}, cnt={T:0,S:0,F:0,A:0,V:0}; ds.forEach(k=>{ if(D[k]) cnt[D[k]]++; });
     h+='<tr><td class="nm"><b>'+esc(p.nome||'(SEM NOME)')+'</b><small>'+esc(p.cargo)+'</small></td>'+ds.map(k=>{ const c=D[k]||'';
       return '<td class="d'+(isWE(k)?' we':'')+(isFER(k)?' fer':'')+(k===t?' today':'')+'"><button type="button" class="opc'+(c?' op-'+c:'')+'" data-opc="'+esc(p.id)+'" data-k="'+k+'" title="'+esc((p.nome||'')+' · '+fmtD(k)+(c?' · '+OP_ST[c][0]:''))+'"'+(ro?' disabled':'')+'>'+(md==='mes'?opCelHTML(c):c?esc(OP_ST[c][0]):'')+'</button></td>'; }).join('')
@@ -3219,6 +3238,8 @@ function init(){
   const solta=()=>{ clearTimeout(PTR_T); setTimeout(()=>{ PTR=false; if(pendMain&&!busyIn($('#main'))) refresh(); if(PANEL.pend&&!busyIn($('#panel'))) renderPanel(); },0); };
   document.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse'&&e.button!==0) return; PTR=true; clearTimeout(PTR_T); PTR_T=setTimeout(solta,1500); },true);
   document.addEventListener('pointerup',solta,true); document.addEventListener('pointercancel',solta,true); window.addEventListener('blur',solta);
+  /* rolando a tabela de lado: segura o redesenho e só atualiza quando parar de mexer */
+  document.addEventListener('scroll',e=>{ const t=e.target; if(!t||!t.classList||!t.classList.contains('fwrap')) return; ROLA_T=Date.now(); clearTimeout(ROLA_TO); ROLA_TO=setTimeout(()=>{ if(pendMain&&!PTR&&!busyIn($('#main'))) refresh(); },950); },true);
   document.addEventListener('focusout',()=>setTimeout(()=>{ if(pendMain&&!busyIn($('#main'))) refresh(); if(PANEL.pend&&!busyIn($('#panel'))) renderPanel(); },0));
   const md=$('#modal');
   md.addEventListener('click',e=>{ const t=e.target; if(t.id==='mClose'||(t.id==='modal'&&MODAL!=='acessos')){ fecharModal(); return; } if(t.id==='mCopy'){ copiarTexto(); return; } if(t.id==='mAcessos'){ abrirAcessos(); return; }
